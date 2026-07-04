@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ÉcoCircuit — Le circuit économique (BTS/IUT)</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1e2433; --muted:#67718a;
+  --primary:#3b5bdb; --primary-soft:#e7ecff; --accent:#0ca678; --accent-soft:#e6f7f1;
+  --warn:#e8590c; --warn-soft:#fff0e6; --danger:#e03131; --danger-soft:#ffe8e8;
+  --violet:#7048e8; --violet-soft:#f0eaff; --gold:#f59f00; --gold-soft:#fff6e0;
+  --men:#3b5bdb; --ent:#0ca678; --bnk:#7048e8; --apu:#e8590c; --rdm:#c2255c;
+  --radius:14px; --shadow:0 2px 10px rgba(20,30,70,.07);
+  font-size:15px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+h1,h2,h3,h4{line-height:1.25}
+/* ===== Layout ===== */
+#app{display:flex;min-height:100vh}
+#sidebar{width:230px;background:#141a2e;color:#dbe2f4;padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+#sidebar .logo{font-size:1.25rem;font-weight:800;color:#fff;padding:6px 10px 4px;letter-spacing:.3px}
+#sidebar .logo span{color:#74a4ff}
+#sidebar .sub{font-size:.72rem;color:#8fa0c9;padding:0 10px 14px}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:.92rem;color:#c4cee8;transition:background .15s}
+.navbtn:hover{background:#232c4d}
+.navbtn.active{background:var(--primary);color:#fff;font-weight:600}
+.navbtn .ico{font-size:1.05rem;width:22px;text-align:center}
+#sidebar .spacer{flex:1}
+#xpbox{background:#1d2542;border-radius:12px;padding:12px;margin:6px 4px}
+#xpbox .lvl{font-weight:700;color:#fff;font-size:.9rem}
+#xpbox .xpbar{height:8px;background:#2e3a66;border-radius:5px;margin:8px 0 4px;overflow:hidden}
+#xpbox .xpfill{height:100%;background:linear-gradient(90deg,#4dabf7,#74a4ff);border-radius:5px;transition:width .5s}
+#xpbox .xptxt{font-size:.72rem;color:#8fa0c9}
+#main{flex:1;padding:26px 30px;max-width:1120px;margin:0 auto;width:100%}
+.view{display:none;animation:fadein .25s}
+.view.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pagehead{margin-bottom:18px}
+.pagehead h1{font-size:1.55rem}
+.pagehead p{color:var(--muted);margin-top:4px;font-size:.95rem}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:980px){.grid2,.grid3{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;font-size:.9rem;font-weight:600;transition:filter .15s, transform .1s}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:scale(.97)}
+.btn-p{background:var(--primary);color:#fff}
+.btn-g{background:var(--accent);color:#fff}
+.btn-o{background:var(--primary-soft);color:var(--primary)}
+.btn-ghost{background:#eef1f8;color:var(--ink)}
+.btn-warn{background:var(--warn);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700}
+.tag-b{background:var(--primary-soft);color:var(--primary)}
+.tag-g{background:var(--accent-soft);color:var(--accent)}
+.tag-o{background:var(--warn-soft);color:var(--warn)}
+.tag-v{background:var(--violet-soft);color:var(--violet)}
+.tag-y{background:var(--gold-soft);color:#b07d00}
+.tag-r{background:var(--danger-soft);color:var(--danger)}
+/* ===== Schéma ===== */
+#schema-wrap{position:relative}
+#schema-svg{width:100%;height:auto;display:block}
+.agent-node{cursor:pointer;transition:filter .2s}
+.agent-node:hover{filter:brightness(1.12)}
+.flux{cursor:pointer;transition:opacity .2s}
+.flux path{transition:stroke-width .15s}
+.flux:hover path.main{stroke-width:5}
+.flux text{pointer-events:none}
+.dimmed{opacity:.12}
+#flux-info{border-left:5px solid var(--primary)}
+#flux-info h3{margin-bottom:6px}
+.legend-row{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:.85rem;margin-top:10px}
+.legend-row .li{display:flex;align-items:center;gap:6px}
+.dotline{width:26px;height:0;border-top:3px solid}
+.dotline.dash{border-top-style:dashed}
+.schema-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.moving-dot{pointer-events:none}
+/* ===== Cours ===== */
+#chap-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.chap-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;cursor:pointer;transition:transform .15s,box-shadow .15s;border:2px solid transparent}
+.chap-card:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(20,30,70,.12)}
+.chap-card h3{font-size:1.02rem;margin:8px 0 6px}
+.chap-card p{font-size:.84rem;color:var(--muted)}
+.chap-card .cprog{height:6px;background:#edf0f7;border-radius:4px;margin-top:12px;overflow:hidden}
+.chap-card .cprog i{display:block;height:100%;background:var(--accent);border-radius:4px}
+#chap-content{display:none}
+.lesson h2{font-size:1.35rem;margin:26px 0 10px;color:var(--primary)}
+.lesson h3{font-size:1.08rem;margin:20px 0 8px}
+.lesson p{line-height:1.65;margin-bottom:10px}
+.lesson ul,.lesson ol{margin:0 0 12px 22px;line-height:1.65}
+.lesson table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.88rem}
+.lesson th{background:var(--primary-soft);color:var(--primary);text-align:left}
+.lesson th,.lesson td{border:1px solid #dde3f0;padding:8px 10px}
+.lesson tr:nth-child(even) td{background:#f8faff}
+.encart{border-radius:12px;padding:14px 16px;margin:14px 0;font-size:.92rem;line-height:1.6}
+.encart b:first-child{display:block;margin-bottom:4px}
+.enc-def{background:var(--primary-soft);border-left:4px solid var(--primary)}
+.enc-ex{background:var(--accent-soft);border-left:4px solid var(--accent)}
+.enc-warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+.enc-key{background:var(--gold-soft);border-left:4px solid var(--gold)}
+.formule{background:#141a2e;color:#9ff0d2;font-family:Consolas,monospace;padding:12px 16px;border-radius:10px;margin:12px 0;font-size:.95rem;overflow-x:auto}
+.chap-nav{display:flex;justify-content:space-between;gap:10px;margin-top:26px;flex-wrap:wrap}
+.section-check{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin:18px 0;font-size:.9rem}
+/* ===== Simulateur ===== */
+.sim-grid{display:grid;grid-template-columns:340px 1fr;gap:18px}
+@media(max-width:980px){.sim-grid{grid-template-columns:1fr}}
+.slider-row{margin-bottom:14px}
+.slider-row label{display:flex;justify-content:space-between;font-size:.86rem;font-weight:600;margin-bottom:5px}
+.slider-row label span{color:var(--primary);font-family:Consolas,monospace}
+input[type=range]{width:100%;accent-color:var(--primary)}
+.sim-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.sim-stat{background:#f6f8ff;border-radius:11px;padding:12px;text-align:center}
+.sim-stat .v{font-size:1.25rem;font-weight:800;color:var(--primary)}
+.sim-stat .l{font-size:.72rem;color:var(--muted);margin-top:3px}
+.sim-stat.big .v{color:var(--accent);font-size:1.5rem}
+#sim-canvas{width:100%;height:260px}
+.scenario-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+/* ===== Quiz ===== */
+.quiz-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.qmode{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;cursor:pointer;border:2px solid transparent;transition:transform .15s}
+.qmode:hover{transform:translateY(-3px);border-color:var(--primary)}
+.qmode h3{font-size:1rem;margin:6px 0}
+.qmode p{font-size:.82rem;color:var(--muted)}
+#quiz-play{display:none}
+.qbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:.88rem;color:var(--muted)}
+.qprogress{height:8px;background:#e8ecf6;border-radius:5px;overflow:hidden;flex:1;margin:0 14px}
+.qprogress i{display:block;height:100%;background:var(--primary);transition:width .3s}
+.qquestion{font-size:1.12rem;font-weight:700;margin-bottom:16px;line-height:1.5}
+.qopt{display:block;width:100%;text-align:left;background:#f6f8ff;border:2px solid #e3e9f8;border-radius:11px;padding:13px 16px;margin-bottom:10px;font-size:.95rem;transition:all .15s}
+.qopt:hover{border-color:var(--primary);background:var(--primary-soft)}
+.qopt.correct{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.qopt.wrong{background:var(--danger-soft);border-color:var(--danger)}
+.qopt:disabled{cursor:default;opacity:1}
+.qexp{border-radius:11px;padding:13px 16px;margin-top:6px;font-size:.9rem;line-height:1.55;display:none}
+.qexp.ok{background:var(--accent-soft);border-left:4px solid var(--accent)}
+.qexp.ko{background:var(--warn-soft);border-left:4px solid var(--warn)}
+.qresult{text-align:center;padding:30px 20px}
+.qresult .score{font-size:3rem;font-weight:800}
+.qresult .msg{font-size:1.05rem;color:var(--muted);margin:8px 0 20px}
+/* ===== Jeux ===== */
+.game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.game-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;cursor:pointer;border:2px solid transparent;transition:transform .15s}
+.game-card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.game-card .gico{font-size:1.9rem}
+.game-card h3{font-size:1rem;margin:8px 0 5px}
+.game-card p{font-size:.82rem;color:var(--muted)}
+.game-card .best{font-size:.75rem;color:var(--accent);font-weight:700;margin-top:8px}
+#game-play{display:none}
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.match-item{background:#f6f8ff;border:2px solid #e3e9f8;border-radius:11px;padding:11px 14px;margin-bottom:9px;cursor:pointer;font-size:.88rem;transition:all .15s;width:100%;text-align:left}
+.match-item.sel{border-color:var(--primary);background:var(--primary-soft)}
+.match-item.done{border-color:var(--accent);background:var(--accent-soft);opacity:.65;cursor:default}
+.match-item.err{border-color:var(--danger);background:var(--danger-soft);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.timerbar{height:10px;background:#e8ecf6;border-radius:6px;overflow:hidden;margin:10px 0}
+.timerbar i{display:block;height:100%;background:var(--warn);transition:width 1s linear}
+.bignum{font-size:2rem;font-weight:800;color:var(--primary)}
+.clue-box{background:var(--violet-soft);border-left:4px solid var(--violet);border-radius:10px;padding:12px 16px;margin-bottom:10px;font-size:.95rem}
+.agent-choice{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.gap-input{width:130px;padding:9px;border:2px solid #dde3f0;border-radius:9px;font-size:1rem;font-family:Consolas,monospace;text-align:right}
+.gap-input:focus{outline:none;border-color:var(--primary)}
+.gap-input.ok{border-color:var(--accent);background:var(--accent-soft)}
+.gap-input.ko{border-color:var(--danger);background:var(--danger-soft)}
+/* ===== Tuteur ===== */
+#chatbox{height:430px;overflow-y:auto;padding:16px;background:#f6f8ff;border-radius:12px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:82%;padding:11px 15px;border-radius:14px;font-size:.92rem;line-height:1.55;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:#fff;box-shadow:var(--shadow);border-bottom-left-radius:4px}
+.msg.bot b{color:var(--primary)}
+.chat-input{display:flex;gap:10px;margin-top:12px}
+.chat-input input{flex:1;padding:12px 15px;border:2px solid #dde3f0;border-radius:11px;font-size:.95rem;font-family:inherit}
+.chat-input input:focus{outline:none;border-color:var(--primary)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--primary-soft);color:var(--primary);padding:6px 13px;border-radius:20px;font-size:.8rem;font-weight:600;transition:all .15s}
+.chip:hover{background:var(--primary);color:#fff}
+/* ===== Progression ===== */
+.comp-row{margin-bottom:14px}
+.comp-row .ct{display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:5px}
+.comp-row .ct b{font-weight:600}
+.comp-row .ct span{font-weight:700}
+.comp-bar{height:10px;background:#edf0f7;border-radius:6px;overflow:hidden}
+.comp-bar i{display:block;height:100%;border-radius:6px;transition:width .6s}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.badge{background:var(--card);border-radius:12px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+.badge .bi{font-size:1.8rem}
+.badge .bn{font-size:.8rem;font-weight:700;margin-top:6px}
+.badge .bd{font-size:.68rem;color:var(--muted);margin-top:3px}
+.badge.locked{opacity:.35;filter:grayscale(1)}
+.statline{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+/* ===== Divers ===== */
+.toast{position:fixed;bottom:24px;right:24px;background:#141a2e;color:#fff;padding:13px 20px;border-radius:12px;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translateY(15px);transition:all .3s;z-index:99;max-width:320px}
+.toast.show{opacity:1;transform:none}
+@media(max-width:820px){
+  #app{flex-direction:column}
+  #sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px}
+  #sidebar .logo{width:100%;padding-bottom:2px}
+  #sidebar .sub,#xpbox,#sidebar .spacer{display:none}
+  .navbtn{width:auto;padding:8px 11px;font-size:.8rem}
+  #main{padding:16px}
+  .match-cols{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<nav id="sidebar">
+  <div class="logo">Éco<span>Circuit</span></div>
+  <div class="sub">Le circuit économique — BTS / IUT</div>
+  <button class="navbtn active" data-view="schema"><span class="ico">🔄</span>Schéma interactif</button>
+  <button class="navbtn" data-view="cours"><span class="ico">📚</span>Cours</button>
+  <button class="navbtn" data-view="sim"><span class="ico">🎛️</span>Simulateur</button>
+  <button class="navbtn" data-view="quiz"><span class="ico">✅</span>Quiz</button>
+  <button class="navbtn" data-view="jeux"><span class="ico">🎮</span>Jeux</button>
+  <button class="navbtn" data-view="tuteur"><span class="ico">🤖</span>Tuteur IA</button>
+  <button class="navbtn" data-view="prog"><span class="ico">📈</span>Progression</button>
+  <div class="spacer"></div>
+  <div id="xpbox">
+    <div class="lvl" id="xp-level">Niveau 1 — Débutant</div>
+    <div class="xpbar"><div class="xpfill" id="xp-fill" style="width:0%"></div></div>
+    <div class="xptxt" id="xp-txt">0 XP</div>
+  </div>
+</nav>
+<main id="main">
+
+<!-- ================= SCHÉMA ================= -->
+<section class="view active" id="view-schema">
+  <div class="pagehead"><h1>🔄 Le schéma du circuit économique</h1>
+  <p>Cliquez sur un <b>agent</b> ou une <b>flèche</b> pour afficher son explication. Filtrez par type de flux et animez la circulation de la monnaie.</p></div>
+  <div class="card">
+    <div class="schema-controls">
+      <button class="btn btn-p" data-filter="all">Tous les flux</button>
+      <button class="btn btn-ghost" data-filter="mon">💶 Flux monétaires</button>
+      <button class="btn btn-ghost" data-filter="reel">📦 Flux réels</button>
+      <button class="btn btn-g" id="btn-anim">▶ Animer la monnaie</button>
+    </div>
+    <div id="schema-wrap">
+    <svg id="schema-svg" viewBox="0 0 1000 640" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="mB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b5bdb"/></marker>
+        <marker id="mO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker>
+        <marker id="mG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0ca678"/></marker>
+        <marker id="mR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2255c"/></marker>
+      </defs>
+
+      <!-- FLUX Ménages <-> Entreprises -->
+      <g class="flux" data-f="travail" data-t="reel">
+        <path class="main" d="M 215 265 Q 500 130 785 265" fill="none" stroke="#e8590c" stroke-width="3.5" stroke-dasharray="8 6" marker-end="url(#mO)"/>
+        <text x="500" y="185" text-anchor="middle" font-size="15" font-weight="700" fill="#e8590c">Travail (flux réel)</text>
+      </g>
+      <g class="flux" data-f="salaires" data-t="mon">
+        <path class="main" d="M 785 285 Q 500 215 215 285" fill="none" stroke="#3b5bdb" stroke-width="3.5" marker-end="url(#mB)"/>
+        <text x="500" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#3b5bdb">Salaires, revenus (flux monétaire)</text>
+      </g>
+      <g class="flux" data-f="conso" data-t="mon">
+        <path class="main" d="M 215 355 Q 500 425 785 355" fill="none" stroke="#3b5bdb" stroke-width="3.5" marker-end="url(#mB)"/>
+        <text x="500" y="418" text-anchor="middle" font-size="15" font-weight="700" fill="#3b5bdb">Dépenses de consommation</text>
+      </g>
+      <g class="flux" data-f="biens" data-t="reel">
+        <path class="main" d="M 785 375 Q 500 500 215 375" fill="none" stroke="#e8590c" stroke-width="3.5" stroke-dasharray="8 6" marker-end="url(#mO)"/>
+        <text x="500" y="465" text-anchor="middle" font-size="15" font-weight="700" fill="#e8590c">Biens et services (flux réel)</text>
+      </g>
+
+      <!-- Banques -->
+      <g class="flux" data-f="epargne" data-t="mon">
+        <path class="main" d="M 175 262 Q 250 105 408 78" fill="none" stroke="#7048e8" stroke-width="3.5" marker-end="url(#mB)"/>
+        <text x="225" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#7048e8">Épargne, dépôts</text>
+      </g>
+      <g class="flux" data-f="credit" data-t="mon">
+        <path class="main" d="M 592 78 Q 750 105 825 262" fill="none" stroke="#7048e8" stroke-width="3.5" marker-end="url(#mB)"/>
+        <text x="785" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#7048e8">Crédits, financement</text>
+      </g>
+
+      <!-- État -->
+      <g class="flux" data-f="impotsM" data-t="mon">
+        <path class="main" d="M 240 297 L 398 297" fill="none" stroke="#3b5bdb" stroke-width="3.5" marker-end="url(#mB)"/>
+        <text x="319" y="288" text-anchor="middle" font-size="13" font-weight="700" fill="#3b5bdb">Impôts, cotisations</text>
+      </g>
+      <g class="flux" data-f="prestations" data-t="mon">
+        <path class="main" d="M 398 328 L 240 328" fill="none" stroke="#0ca678" stroke-width="3.5" marker-end="url(#mG)"/>
+        <text x="319" y="350" text-anchor="middle" font-size="13" font-weight="700" fill="#0ca678">Prestations sociales</text>
+      </g>
+      <g class="flux" data-f="impotsE" data-t="mon">
+        <path class="main" d="M 760 297 L 602 297" fill="none" stroke="#3b5bdb" stroke-width="3.5" marker-end="url(#mB)"/>
+        <text x="681" y="288" text-anchor="middle" font-size="13" font-weight="700" fill="#3b5bdb">Impôts, cotisations</text>
+      </g>
+      <g class="flux" data-f="subventions" data-t="mon">
+        <path class="main" d="M 602 328 L 760 328" fill="none" stroke="#0ca678" stroke-width="3.5" marker-end="url(#mG)"/>
+        <text x="681" y="350" text-anchor="middle" font-size="13" font-weight="700" fill="#0ca678">Subventions, commandes</text>
+      </g>
+
+      <!-- Reste du monde -->
+      <g class="flux" data-f="expo" data-t="mon">
+        <path class="main" d="M 810 378 Q 720 520 598 560" fill="none" stroke="#c2255c" stroke-width="3.5" marker-end="url(#mR)"/>
+        <text x="768" y="490" text-anchor="middle" font-size="14" font-weight="700" fill="#c2255c">Exportations</text>
+      </g>
+      <g class="flux" data-f="impo" data-t="mon">
+        <path class="main" d="M 402 560 Q 280 520 190 378" fill="none" stroke="#c2255c" stroke-width="3.5" marker-end="url(#mR)"/>
+        <text x="238" y="490" text-anchor="middle" font-size="14" font-weight="700" fill="#c2255c">Importations</text>
+      </g>
+
+      <!-- AGENTS -->
+      <g class="agent-node" data-a="menages">
+        <rect x="60" y="265" width="180" height="70" rx="14" fill="#3b5bdb"/>
+        <text x="150" y="294" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">🏠 MÉNAGES</text>
+        <text x="150" y="317" text-anchor="middle" font-size="11.5" fill="#dbe4ff">Consommer • Travailler</text>
+      </g>
+      <g class="agent-node" data-a="entreprises">
+        <rect x="760" y="265" width="180" height="70" rx="14" fill="#0ca678"/>
+        <text x="850" y="294" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">🏭 ENTREPRISES</text>
+        <text x="850" y="317" text-anchor="middle" font-size="11.5" fill="#d3f5ea">Produire • Investir</text>
+      </g>
+      <g class="agent-node" data-a="banques">
+        <rect x="410" y="45" width="180" height="66" rx="14" fill="#7048e8"/>
+        <text x="500" y="73" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">🏦 BANQUES (SF)</text>
+        <text x="500" y="95" text-anchor="middle" font-size="11.5" fill="#e6ddff">Financer l'économie</text>
+      </g>
+      <g class="agent-node" data-a="apu">
+        <rect x="400" y="265" width="200" height="70" rx="14" fill="#e8590c"/>
+        <text x="500" y="294" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">🏛️ ÉTAT (APU)</text>
+        <text x="500" y="317" text-anchor="middle" font-size="11.5" fill="#ffe3d1">Redistribuer • Réguler</text>
+      </g>
+      <g class="agent-node" data-a="rdm">
+        <rect x="400" y="530" width="200" height="66" rx="14" fill="#c2255c"/>
+        <text x="500" y="558" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">🌍 RESTE DU MONDE</text>
+        <text x="500" y="580" text-anchor="middle" font-size="11.5" fill="#ffdbe8">Importer • Exporter</text>
+      </g>
+      <g id="anim-layer"></g>
+    </svg>
+    </div>
+    <div class="legend-row">
+      <div class="li"><span class="dotline" style="border-color:#3b5bdb"></span> Flux monétaire (contrepartie en €)</div>
+      <div class="li"><span class="dotline dash" style="border-color:#e8590c"></span> Flux réel (biens, services, travail)</div>
+      <div class="li"><span class="dotline" style="border-color:#7048e8"></span> Financement</div>
+      <div class="li"><span class="dotline" style="border-color:#c2255c"></span> Échanges extérieurs</div>
+    </div>
+  </div>
+  <div class="card" id="flux-info">
+    <h3>💡 Explorez le circuit</h3>
+    <p style="color:var(--muted);line-height:1.6">Chaque flux réel a une contrepartie monétaire : c'est le principe fondamental du circuit. Cliquez sur un élément du schéma pour en savoir plus — chaque consultation fait progresser votre compétence « Lecture du circuit ».</p>
+  </div>
+</section>
+
+<!-- ================= COURS ================= -->
+<section class="view" id="view-cours">
+  <div class="pagehead"><h1>📚 Cours complet</h1>
+  <p>6 chapitres conformes au programme de BTS/IUT (CEJM / économie générale). Validez chaque chapitre pour faire progresser vos compétences.</p></div>
+  <div id="chap-list"></div>
+  <div id="chap-content" class="card"></div>
+</section>
+
+<!-- ================= SIMULATEUR ================= -->
+<section class="view" id="view-sim">
+  <div class="pagehead"><h1>🎛️ Simulateur du circuit économique</h1>
+  <p>Modifiez les comportements des agents et observez l'effet sur le revenu national d'équilibre, via le <b>multiplicateur keynésien</b>.</p></div>
+  <div class="scenario-btns">
+    <button class="btn btn-ghost" data-sc="base">📌 Situation de base</button>
+    <button class="btn btn-ghost" data-sc="relance">🚀 Plan de relance</button>
+    <button class="btn btn-ghost" data-sc="austerite">✂️ Austérité budgétaire</button>
+    <button class="btn btn-ghost" data-sc="ouverture">🌍 Économie très ouverte</button>
+    <button class="btn btn-ghost" data-sc="confiance">📉 Crise de confiance</button>
+  </div>
+  <div class="sim-grid">
+    <div class="card">
+      <h3 style="margin-bottom:14px">Paramètres des agents</h3>
+      <div class="slider-row"><label>Propension à consommer (c) <span id="v-c"></span></label>
+        <input type="range" id="sC" min="0.50" max="0.95" step="0.01" value="0.80"></div>
+      <div class="slider-row"><label>Taux de prélèvements (t) <span id="v-t"></span></label>
+        <input type="range" id="sT" min="0" max="0.50" step="0.01" value="0.25"></div>
+      <div class="slider-row"><label>Propension à importer (m) <span id="v-m"></span></label>
+        <input type="range" id="sM" min="0" max="0.40" step="0.01" value="0.15"></div>
+      <div class="slider-row"><label>Investissement privé (I, Md€) <span id="v-i"></span></label>
+        <input type="range" id="sI" min="20" max="400" step="5" value="180"></div>
+      <div class="slider-row"><label>Dépenses publiques (G, Md€) <span id="v-g"></span></label>
+        <input type="range" id="sG" min="0" max="400" step="5" value="220"></div>
+      <div class="slider-row"><label>Exportations (X, Md€) <span id="v-x"></span></label>
+        <input type="range" id="sX" min="0" max="300" step="5" value="150"></div>
+      <div class="encart enc-key" id="sim-lesson" style="margin:10px 0 0"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="sim-out">
+          <div class="sim-stat big"><div class="v" id="o-y">—</div><div class="l">Revenu national Y (Md€)</div></div>
+          <div class="sim-stat"><div class="v" id="o-k">—</div><div class="l">Multiplicateur k</div></div>
+          <div class="sim-stat"><div class="v" id="o-cc">—</div><div class="l">Consommation C</div></div>
+          <div class="sim-stat"><div class="v" id="o-s">—</div><div class="l">Épargne S</div></div>
+          <div class="sim-stat"><div class="v" id="o-tt">—</div><div class="l">Prélèvements T</div></div>
+          <div class="sim-stat"><div class="v" id="o-mm">—</div><div class="l">Importations M</div></div>
+          <div class="sim-stat"><div class="v" id="o-bud">—</div><div class="l">Solde public (T−G)</div></div>
+          <div class="sim-stat"><div class="v" id="o-ext">—</div><div class="l">Solde extérieur (X−M)</div></div>
+        </div>
+        <canvas id="sim-canvas" width="700" height="260"></canvas>
+      </div>
+      <div class="card">
+        <h3>⚖️ Vérification : Injections = Fuites à l'équilibre</h3>
+        <p style="color:var(--muted);font-size:.88rem;margin:6px 0 10px">Le circuit est bouclé quand ce qui entre (I + G + X) égale ce qui sort (S + T + M).</p>
+        <div id="fuites-check" style="font-family:Consolas,monospace;font-size:.95rem;line-height:1.8"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section class="view" id="view-quiz">
+  <div class="pagehead"><h1>✅ Quiz d'entraînement</h1>
+  <p>Plus de 70 questions avec corrections détaillées. Chaque bonne réponse fait progresser la compétence associée.</p></div>
+  <div id="quiz-home" class="quiz-modes"></div>
+  <div id="quiz-play" class="card"></div>
+</section>
+
+<!-- ================= JEUX ================= -->
+<section class="view" id="view-jeux">
+  <div class="pagehead"><h1>🎮 Jeux pédagogiques</h1>
+  <p>Apprendre en jouant : associations, rapidité, énigmes et calculs. Vos records sont enregistrés.</p></div>
+  <div id="game-home" class="game-grid"></div>
+  <div id="game-play" class="card"></div>
+</section>
+
+<!-- ================= TUTEUR ================= -->
+<section class="view" id="view-tuteur">
+  <div class="pagehead"><h1>🤖 Tuteur ÉcoBot</h1>
+  <p>Posez vos questions sur le circuit économique : définitions, mécanismes, formules, méthode. ÉcoBot connaît tout le cours.</p></div>
+  <div class="card">
+    <div style="margin-bottom:12px">
+      <b style="font-size:.92rem">📘 Parcours guidés — choisis une notion, ÉcoBot t'explique pas à pas puis pose des questions pour valider tes acquis :</b>
+      <div class="chips" id="tutor-menu" style="margin-top:8px"></div>
+    </div>
+    <div id="chatbox"></div>
+    <div class="chips" id="chat-chips"></div>
+    <div class="chat-input">
+      <input type="text" id="chat-in" placeholder="Ex. : c'est quoi la valeur ajoutée ? comment calcule-t-on le PIB ?" autocomplete="off">
+      <button class="btn btn-p" id="chat-send">Envoyer ➤</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PROGRESSION ================= -->
+<section class="view" id="view-prog">
+  <div class="pagehead"><h1>📈 Suivi des compétences</h1>
+  <p>Votre maîtrise de chaque élément du cours, alimentée par vos lectures, quiz, jeux et simulations.</p></div>
+  <div class="statline" id="prog-stats"></div>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-bottom:14px">🎯 Maîtrise par compétence</h3><div id="comp-list"></div></div>
+    <div class="card"><h3 style="margin-bottom:14px">📚 Avancement du cours</h3><div id="chap-prog"></div>
+      <h3 style="margin:20px 0 14px">🏅 Badges</h3><div class="badges" id="badge-list"></div>
+    </div>
+  </div>
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div><b>Réinitialiser la progression</b><br><span style="font-size:.82rem;color:var(--muted)">Efface XP, compétences, scores de quiz et records de jeux.</span></div>
+    <button class="btn btn-warn" id="btn-reset">Tout réinitialiser</button>
+  </div>
+</section>
+
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ============================================================
+   DONNÉES : compétences, schéma, cours
+   ============================================================ */
+const COMPETENCES = [
+  {id:"agents",  nom:"Les agents économiques",       coul:"#3b5bdb"},
+  {id:"flux",    nom:"Flux réels et monétaires",     coul:"#0ca678"},
+  {id:"circuit", nom:"Lecture du circuit",           coul:"#7048e8"},
+  {id:"pib",     nom:"Production, VA et PIB",        coul:"#e8590c"},
+  {id:"equilibre",nom:"Équilibre emplois-ressources",coul:"#c2255c"},
+  {id:"redis",   nom:"État et redistribution",       coul:"#f59f00"},
+  {id:"finance", nom:"Financement et banques",       coul:"#1098ad"},
+  {id:"ext",     nom:"Échanges extérieurs",          coul:"#5c940d"},
+  {id:"multi",   nom:"Multiplicateur keynésien",     coul:"#d6336c"},
+  {id:"pol",     nom:"Politiques économiques",       coul:"#495057"}
+];
+
+const AGENT_DATA = {
+  menages:{t:"🏠 Les ménages", c:"agents", d:"Ensemble des personnes vivant sous le même toit. Fonction principale : la CONSOMMATION. Ils fournissent le travail aux entreprises, reçoivent en échange des revenus (salaires, revenus mixtes, revenus de la propriété), consomment une partie de ce revenu et épargnent le reste. Ils versent impôts et cotisations, et reçoivent des prestations sociales.\n\nRessources : salaires, prestations, intérêts, dividendes, loyers.\nEmplois : consommation, épargne, impôts."},
+  entreprises:{t:"🏭 Les entreprises (sociétés non financières)", c:"agents", d:"Fonction principale : la PRODUCTION de biens et services marchands (vendus à un prix couvrant au moins les coûts). Elles combinent travail et capital, versent des salaires, paient des impôts et cotisations, investissent (FBCF) et se financent par autofinancement, crédit ou marchés financiers.\n\nRessources : chiffre d'affaires, subventions.\nEmplois : salaires, consommations intermédiaires, investissement, impôts, dividendes."},
+  banques:{t:"🏦 Les sociétés financières", c:"finance", d:"Banques, assurances, fonds. Fonction principale : FINANCER l'économie. Elles collectent l'épargne (dépôts), accordent des crédits (finance indirecte ou intermédiée) et créent de la monnaie lors de l'octroi de crédits. Elles mettent en relation agents à capacité de financement (souvent les ménages) et agents à besoin de financement (souvent entreprises et État).\n\nRessources : intérêts reçus, commissions.\nEmplois : intérêts versés sur les dépôts, frais de fonctionnement."},
+  apu:{t:"🏛️ Les administrations publiques (APU)", c:"redis", d:"État, collectivités territoriales, Sécurité sociale. Fonction principale : produire des SERVICES NON MARCHANDS (éducation, justice, police...) fournis gratuitement ou quasi gratuitement, et REDISTRIBUER les revenus. Elles prélèvent impôts et cotisations, versent prestations sociales et subventions, et passent des commandes publiques.\n\nRessources : prélèvements obligatoires.\nEmplois : dépenses publiques (G), prestations, subventions, intérêts de la dette."},
+  rdm:{t:"🌍 Le reste du monde", c:"ext", d:"Agent fictif regroupant tous les agents non résidents en relation avec l'économie nationale. Il permet d'intégrer les échanges extérieurs : les EXPORTATIONS (X) sont une injection de revenus dans le circuit national, les IMPORTATIONS (M) sont une fuite. Le solde X − M est le solde extérieur (balance commerciale pour les biens)."}
+};
+
+const FLUX_DATA = {
+  travail:{t:"Le travail (flux réel)", c:"flux", d:"Les ménages fournissent leur force de travail aux entreprises et aux administrations. C'est un flux RÉEL (une prestation, pas de l'argent) : sa contrepartie monétaire est le salaire. Sur le marché du travail, l'offre de travail vient des ménages, la demande de travail vient des employeurs."},
+  salaires:{t:"Salaires et revenus (flux monétaire)", c:"flux", d:"Contrepartie monétaire du travail : salaires, mais aussi revenus de la propriété (dividendes, intérêts, loyers) et revenus mixtes des indépendants. Ces revenus primaires rémunèrent la participation à la production. Ils seront ensuite corrigés par la redistribution (impôts − prestations) pour donner le revenu disponible."},
+  conso:{t:"Dépenses de consommation (flux monétaire)", c:"flux", d:"Avec leur revenu disponible, les ménages achètent des biens et services : c'est la consommation finale (C), premier débouché des entreprises (plus de la moitié du PIB français). Ce flux monétaire retourne vers les entreprises et permet de boucler le circuit : les revenus distribués reviennent sous forme de demande."},
+  biens:{t:"Biens et services (flux réel)", c:"flux", d:"Contrepartie réelle des dépenses de consommation : les entreprises livrent les biens et services produits. À chaque flux monétaire correspond un flux réel en sens inverse — c'est le principe de la comptabilisation en double flux."},
+  epargne:{t:"Épargne et dépôts", c:"finance", d:"Partie du revenu disponible non consommée : S = R − C. Les ménages la placent (dépôts, livrets, assurance-vie) ou l'investissent (logement). L'épargne est une FUITE du circuit (revenu qui ne revient pas directement en demande), mais elle finance l'investissement via le système financier."},
+  credit:{t:"Crédits et financement", c:"finance", d:"Les banques prêtent aux entreprises (et aux ménages) pour financer investissement et trésorerie : c'est le financement externe indirect (intermédié). En accordant un crédit, une banque CRÉE de la monnaie (« les crédits font les dépôts »). L'investissement financé est une INJECTION qui compense la fuite d'épargne."},
+  impotsM:{t:"Impôts et cotisations des ménages", c:"redis", d:"Prélèvements obligatoires versés par les ménages aux APU : impôt sur le revenu, TVA (payée lors des achats), cotisations sociales... C'est une FUITE du circuit : du revenu qui ne va pas directement à la consommation. Ces ressources financent services publics et redistribution."},
+  prestations:{t:"Prestations sociales", c:"redis", d:"Revenus de transfert versés par les APU aux ménages : retraites, allocations familiales, chômage, RSA, remboursements maladie. Elles corrigent les inégalités des revenus primaires : Revenu disponible = revenus primaires − prélèvements + prestations. C'est le cœur de la fonction de REDISTRIBUTION."},
+  impotsE:{t:"Impôts et cotisations des entreprises", c:"redis", d:"Les entreprises versent aux APU l'impôt sur les sociétés, les cotisations patronales, les impôts de production. Ces prélèvements réduisent le profit disponible mais financent les infrastructures et services dont les entreprises bénéficient."},
+  subventions:{t:"Subventions et commandes publiques", c:"redis", d:"Flux des APU vers les entreprises : subventions d'exploitation, aides à l'embauche ou à l'innovation, et surtout commandes publiques (marchés de travaux, fournitures...). Les dépenses publiques (G) sont une INJECTION dans le circuit : elles soutiennent la demande adressée aux entreprises."},
+  expo:{t:"Exportations (X)", c:"ext", d:"Ventes de biens et services nationaux au reste du monde. Flux réel sortant, flux monétaire entrant : les exportations sont une INJECTION de revenus dans le circuit national — une demande supplémentaire adressée aux producteurs résidents."},
+  impo:{t:"Importations (M)", c:"ext", d:"Achats de biens et services étrangers par les agents résidents. Flux réel entrant, flux monétaire sortant : les importations sont une FUITE — une partie de la demande nationale profite aux producteurs étrangers. Le solde extérieur X − M mesure l'ouverture du circuit."}
+};
+
+/* ============================================================
+   COURS — 6 chapitres
+   ============================================================ */
+const CHAPTERS = [
+{id:"ch1", ico:"👥", titre:"Chapitre 1 — Les agents économiques", comp:["agents"],
+desc:"Qui sont les acteurs de l'économie ? Secteurs institutionnels, fonctions et ressources.",
+html:'<h2>👥 Chapitre 1 — Les agents économiques</h2>'+
+'<p>L\'activité économique résulte des décisions de millions d\'acteurs. Pour l\'analyser, la comptabilité nationale (INSEE) regroupe les acteurs ayant un <b>comportement économique similaire</b> en grandes catégories appelées <b>secteurs institutionnels</b>.</p>'+
+'<div class="encart enc-def"><b>📖 Définition</b>Un <b>agent économique</b> est un individu ou un groupe d\'individus constituant un centre de décision économique autonome, caractérisé par une <b>fonction principale</b> et des <b>ressources principales</b>.</div>'+
+'<h3>1. Les cinq agents et leurs fonctions</h3>'+
+'<table><tr><th>Agent (secteur institutionnel)</th><th>Fonction principale</th><th>Ressources principales</th></tr>'+
+'<tr><td>🏠 <b>Ménages</b></td><td>Consommer (et fournir le travail)</td><td>Salaires, revenus de la propriété, prestations sociales</td></tr>'+
+'<tr><td>🏭 <b>Sociétés non financières</b> (entreprises)</td><td>Produire des biens et services <b>marchands</b></td><td>Chiffre d\'affaires (ventes)</td></tr>'+
+'<tr><td>🏦 <b>Sociétés financières</b> (banques, assurances)</td><td>Financer l\'économie, assurer</td><td>Intérêts, commissions, primes</td></tr>'+
+'<tr><td>🏛️ <b>Administrations publiques</b> (APU)</td><td>Produire des services <b>non marchands</b>, redistribuer</td><td>Prélèvements obligatoires (impôts + cotisations)</td></tr>'+
+'<tr><td>🌍 <b>Reste du monde</b></td><td>Échanger avec l\'économie nationale</td><td>— (agent fictif regroupant les non-résidents)</td></tr></table>'+
+'<p>On y ajoute les <b>ISBLSM</b> (associations au service des ménages : clubs, ONG...), qui produisent des services non marchands financés par dons et cotisations.</p>'+
+'<div class="encart enc-warn"><b>⚠️ Piège classique</b>Un fonctionnaire est un membre d\'un <b>ménage</b> (il consomme) qui travaille pour une <b>APU</b>. Un artisan boulanger appartient aux ménages pour sa consommation, mais son entreprise individuelle produit des biens marchands. On classe selon la <b>fonction exercée</b>, pas selon la personne.</div>'+
+'<h3>2. Marchand ou non marchand ?</h3>'+
+'<p>La production <b>marchande</b> est vendue à un prix qui couvre au moins les coûts de production (baguette, coupe de cheveux, smartphone). La production <b>non marchande</b> est fournie gratuitement ou à un prix inférieur à 50 % du coût de production (école publique, éclairage public, justice) ; elle est financée par les prélèvements obligatoires.</p>'+
+'<div class="encart enc-ex"><b>💡 Exemple</b>Une place de cinéma à 12 € : production marchande. Une place de crèche municipale facturée 2 €/h alors qu\'elle coûte 10 €/h : production non marchande (prix &lt; 50 % du coût).</div>'+
+'<h3>3. Pourquoi les agents sont interdépendants</h3>'+
+'<p>Aucun agent ne peut fonctionner seul : les entreprises ont besoin du travail des ménages et des crédits des banques ; les ménages ont besoin des revenus versés par les entreprises et des services publics des APU ; l\'État a besoin des impôts payés par tous. Cette <b>interdépendance</b> est précisément ce que le circuit économique met en évidence.</p>'+
+'<div class="encart enc-key"><b>🔑 L\'essentiel</b>5 agents, 5 fonctions : ménages → consommation ; entreprises → production marchande ; banques → financement ; APU → services non marchands + redistribution ; reste du monde → échanges extérieurs. Chaque agent se définit par sa fonction principale et ses ressources.</div>'},
+
+{id:"ch2", ico:"🔁", titre:"Chapitre 2 — Flux et circuit de base", comp:["flux","circuit"],
+desc:"Flux réels, flux monétaires et le circuit simplifié ménages-entreprises.",
+html:'<h2>🔁 Chapitre 2 — Les flux économiques et le circuit de base</h2>'+
+'<p>Les relations entre agents se traduisent par des <b>échanges permanents</b> que l\'on représente par des flux. Le circuit économique est la représentation schématique de ces flux.</p>'+
+'<div class="encart enc-def"><b>📖 Définitions</b>Un <b>flux</b> est un mouvement de biens, de services ou de monnaie entre deux agents pendant une période donnée.<br>• <b>Flux réel</b> : mouvement de biens, de services ou de travail (ce qui est « physique »).<br>• <b>Flux monétaire</b> : mouvement de monnaie, contrepartie du flux réel.</div>'+
+'<h3>1. Le principe de la double contrepartie</h3>'+
+'<p>Dans une économie monétisée, <b>presque chaque flux réel a une contrepartie monétaire de sens inverse</b>. Quand vous achetez un pain (flux réel du boulanger vers vous), vous payez 1,20 € (flux monétaire de vous vers le boulanger).</p>'+
+'<table><tr><th>Relation</th><th>Flux réel</th><th>Flux monétaire (contrepartie)</th></tr>'+
+'<tr><td>Ménage ↔ Entreprise</td><td>Travail fourni</td><td>Salaire versé</td></tr>'+
+'<tr><td>Ménage ↔ Entreprise</td><td>Biens et services livrés</td><td>Dépenses de consommation</td></tr>'+
+'<tr><td>Entreprise ↔ Banque</td><td>Service de financement</td><td>Intérêts payés</td></tr>'+
+'<tr><td>Ménage ↔ APU</td><td>Services publics (éducation...)</td><td>Impôts et cotisations</td></tr></table>'+
+'<div class="encart enc-warn"><b>⚠️ Attention</b>Certains flux monétaires sont <b>sans contrepartie directe</b> : ce sont les <b>transferts</b> (prestations sociales, subventions, dons). On ne « vend » rien en échange d\'une allocation familiale.</div>'+
+'<h3>2. Le circuit simplifié à deux agents</h3>'+
+'<p>Dans le modèle le plus simple (ménages + entreprises, sans État ni banques ni extérieur) :</p>'+
+'<ul><li>Les ménages fournissent le <b>travail</b> → les entreprises versent des <b>revenus</b> ;</li>'+
+'<li>Les entreprises produisent des <b>biens et services</b> → les ménages les achètent avec leurs revenus (<b>consommation</b>).</li></ul>'+
+'<div class="formule">Production → Revenus → Dépenses → Production → ...</div>'+
+'<p>Ce bouclage fonde une idée centrale : <b>la production distribue exactement les revenus nécessaires pour l\'acheter</b>. Toute dépense d\'un agent est le revenu d\'un autre. Si les ménages dépensent tout leur revenu, le circuit se reproduit à l\'identique.</p>'+
+'<h3>3. Stock ou flux ?</h3>'+
+'<p>Ne pas confondre : un <b>flux</b> se mesure <b>pendant une période</b> (le salaire de mars, le PIB de 2025) ; un <b>stock</b> se mesure <b>à une date</b> (l\'épargne accumulée au 31/12, le parc de logements). Les flux font varier les stocks : le flux d\'épargne annuel augmente le stock de patrimoine.</p>'+
+'<div class="encart enc-ex"><b>💡 Exemple</b>Votre salaire de juillet (1 800 €) est un flux. Le solde de votre livret A (4 500 €) est un stock. Si vous épargnez 200 € (flux), le stock passe à 4 700 €.</div>'+
+'<div class="encart enc-key"><b>🔑 L\'essentiel</b>Flux réel = biens/services/travail ; flux monétaire = monnaie en contrepartie. Le circuit montre que production, revenus et dépenses sont les trois faces d\'un même bouclage : toute dépense est le revenu d\'un autre agent. Flux = période ; stock = date.</div>'},
+
+{id:"ch3", ico:"🏛️", titre:"Chapitre 3 — Le circuit élargi", comp:["circuit","redis","finance","ext"],
+desc:"Intégrer l'État, les banques et le reste du monde : injections et fuites.",
+html:'<h2>🏛️ Chapitre 3 — Le circuit élargi : État, banques, extérieur</h2>'+
+'<p>Le circuit à deux agents est irréaliste : les ménages ne consomment pas tout leur revenu, l\'État prélève et redistribue, et l\'économie échange avec l\'étranger. Le circuit élargi intègre ces trois « portes ».</p>'+
+'<h3>1. Les banques : transformer l\'épargne en financement</h3>'+
+'<p>Les ménages n\'utilisent qu\'une partie de leur revenu pour consommer ; le reste est <b>épargné</b> (S). Cette épargne sort du circuit de la dépense... mais les <b>sociétés financières</b> la réinjectent en accordant des <b>crédits</b> qui financent l\'<b>investissement</b> (I) des entreprises.</p>'+
+'<div class="encart enc-def"><b>📖 Définitions</b>• <b>Capacité de financement</b> : situation d\'un agent dont l\'épargne dépasse ses besoins d\'investissement (ménages, en général).<br>• <b>Besoin de financement</b> : situation inverse (entreprises et APU, en général).<br>• <b>Investissement (FBCF)</b> : acquisition de biens de production durables (machines, bâtiments, logiciels).</div>'+
+'<h3>2. L\'État : prélever, produire, redistribuer</h3>'+
+'<p>Les APU prélèvent <b>impôts et cotisations</b> (T) sur les ménages et les entreprises, et réinjectent ces sommes sous trois formes : <b>prestations sociales</b> aux ménages, <b>subventions</b> aux entreprises, et <b>dépenses publiques</b> (G) — salaires des fonctionnaires, commandes publiques, services collectifs.</p>'+
+'<div class="formule">Revenu disponible = Revenus primaires − Prélèvements + Prestations sociales</div>'+
+'<div class="encart enc-ex"><b>💡 Exemple chiffré</b>Un ménage gagne 3 000 € de revenus primaires, paie 700 € de prélèvements et reçoit 300 € d\'allocations : revenu disponible = 3 000 − 700 + 300 = <b>2 600 €</b>, qu\'il partage entre consommation et épargne.</div>'+
+'<h3>3. Le reste du monde : exportations et importations</h3>'+
+'<p>Les <b>exportations</b> (X) apportent des revenus aux producteurs nationaux : c\'est une demande venue d\'ailleurs. Les <b>importations</b> (M) font sortir de la dépense nationale vers l\'étranger. Le <b>solde extérieur</b> X − M peut être excédentaire (X &gt; M) ou déficitaire (X &lt; M, cas de la France depuis les années 2000).</p>'+
+'<h3>4. Injections et fuites : la clé de lecture du circuit</h3>'+
+'<div class="encart enc-def"><b>📖 Définitions</b>• <b>Fuite</b> : revenu qui sort du circuit de la dépense nationale : épargne S, prélèvements T, importations M.<br>• <b>Injection</b> : dépense qui entre dans le circuit sans venir des revenus courants : investissement I, dépenses publiques G, exportations X.</div>'+
+'<div class="formule">À l\'équilibre du circuit :  S + T + M  =  I + G + X<br>(Fuites = Injections)</div>'+
+'<p>Si les injections dépassent les fuites, la demande augmente et l\'activité s\'accélère ; si les fuites l\'emportent, l\'activité ralentit. Ce cadre explique la logique des politiques de relance (augmenter G ou I) — voir chapitre 6.</p>'+
+'<div class="encart enc-warn"><b>⚠️ Piège classique</b>L\'épargne n\'est pas « perdue » : c\'est une fuite <b>du circuit de la dépense</b>, mais elle est recyclée en financement de l\'investissement par les banques et les marchés. Le problème apparaît quand l\'épargne ne trouve pas d\'emprunteurs (thésaurisation, défiance).</div>'+
+'<div class="encart enc-key"><b>🔑 L\'essentiel</b>Le circuit élargi ajoute 3 portes : banques (S → crédits → I), APU (T → G + prestations + subventions), extérieur (X entrées, M sorties). Fuites = S + T + M ; Injections = I + G + X. L\'équilibre du circuit exige Fuites = Injections.</div>'},
+
+{id:"ch4", ico:"📊", titre:"Chapitre 4 — Production, VA et PIB", comp:["pib"],
+desc:"Mesurer l'activité : valeur ajoutée, PIB et ses trois approches, limites du PIB.",
+html:'<h2>📊 Chapitre 4 — La production et sa mesure : VA et PIB</h2>'+
+'<h3>1. La valeur ajoutée : ce que l\'entreprise crée vraiment</h3>'+
+'<p>Le chiffre d\'affaires surestime la contribution d\'une entreprise : une partie de sa production incorpore des biens et services achetés à d\'autres (matières premières, énergie, transport...), appelés <b>consommations intermédiaires</b> (CI), détruites ou transformées lors de la production.</p>'+
+'<div class="formule">Valeur ajoutée (VA) = Valeur de la production − Consommations intermédiaires</div>'+
+'<div class="encart enc-ex"><b>💡 Exemple</b>Un boulanger vend pour 250 000 € de pain dans l\'année et achète 90 000 € de farine, levure, électricité et emballages : VA = 250 000 − 90 000 = <b>160 000 €</b>. C\'est cette richesse nouvellement créée qui rémunère salariés (salaires), État (impôts), prêteurs (intérêts) et propriétaires (profit).</div>'+
+'<h3>2. Le PIB : la somme des valeurs ajoutées</h3>'+
+'<div class="encart enc-def"><b>📖 Définition</b>Le <b>PIB</b> (produit intérieur brut) mesure la valeur de la production réalisée <b>sur le territoire national</b> pendant une période. PIB = Σ VA des unités résidentes + impôts sur les produits − subventions sur les produits. La production non marchande y est comptée <b>à son coût de production</b>.</div>'+
+'<p>Additionner les VA (et non les chiffres d\'affaires) évite de compter plusieurs fois les mêmes biens : la farine serait comptée chez le meunier PUIS dans le pain du boulanger.</p>'+
+'<h3>3. Les trois approches du PIB</h3>'+
+'<p>Le circuit montre que production, revenus et dépenses se bouclent : le PIB peut donc se mesurer de trois façons équivalentes.</p>'+
+'<table><tr><th>Approche</th><th>Question posée</th><th>Formule</th></tr>'+
+'<tr><td><b>Production</b></td><td>Qu\'a-t-on créé ?</td><td>Σ VA + impôts sur produits − subventions</td></tr>'+
+'<tr><td><b>Revenus</b></td><td>Qui a été rémunéré ?</td><td>Salaires + EBE (profits) + impôts sur production</td></tr>'+
+'<tr><td><b>Demande</b> (dépenses)</td><td>Qui a acheté ?</td><td>PIB = C + I + G + (X − M)</td></tr></table>'+
+'<h3>4. PIB nominal, PIB réel, croissance</h3>'+
+'<p>Le <b>PIB en valeur</b> (nominal, à prix courants) peut augmenter juste parce que les prix montent. Le <b>PIB en volume</b> (réel, à prix constants) corrige l\'inflation : c\'est lui qui mesure la <b>croissance économique</b>.</p>'+
+'<div class="encart enc-ex"><b>💡 Exemple</b>PIB nominal : +4 % ; inflation : +3 % → croissance réelle ≈ 1 %. La production n\'a réellement augmenté que de 1 %.</div>'+
+'<h3>5. Les limites du PIB</h3>'+
+'<ul><li>Ignore le <b>travail domestique</b> et le bénévolat (un repas cuisiné chez soi ne compte pas, le même au restaurant compte) ;</li>'+
+'<li>Mesure mal l\'<b>économie souterraine</b> (travail au noir — partiellement estimée) ;</li>'+
+'<li>Compte positivement des activités <b>néfastes</b> (marées noires → dépenses de dépollution comptées dans le PIB) ;</li>'+
+'<li>Ne dit rien des <b>inégalités</b>, de la santé, de l\'environnement → indicateurs complémentaires : IDH, empreinte carbone.</li></ul>'+
+'<div class="encart enc-key"><b>🔑 L\'essentiel</b>VA = production − CI : la richesse réellement créée. PIB = Σ VA sur le territoire = C + I + G + (X − M) = somme des revenus. Croissance = variation du PIB en volume. Le PIB mesure la production, pas le bien-être.</div>'},
+
+{id:"ch5", ico:"⚖️", titre:"Chapitre 5 — Équilibre emplois-ressources", comp:["equilibre"],
+desc:"D'où viennent les biens, où vont-ils : PIB + M = C + I + G + X.",
+html:'<h2>⚖️ Chapitre 5 — L\'équilibre emplois-ressources</h2>'+
+'<p>Sur une période, tout bien ou service disponible dans l\'économie a une origine et une destination. L\'équation emplois-ressources formalise cette évidence comptable : <b>tout ce qui est disponible est forcément utilisé quelque part</b>.</p>'+
+'<div class="formule">RESSOURCES = EMPLOIS<br>PIB + M = C + I + G + X (+ ΔStocks)</div>'+
+'<h3>1. Les ressources : d\'où viennent les produits ?</h3>'+
+'<ul><li><b>PIB</b> : la production nationale ;</li><li><b>M (importations)</b> : la production étrangère achetée par les résidents.</li></ul>'+
+'<h3>2. Les emplois : à quoi servent-ils ?</h3>'+
+'<ul><li><b>C</b> : consommation finale des ménages ;</li>'+
+'<li><b>I</b> : investissement (FBCF) des entreprises, ménages (logement) et APU ;</li>'+
+'<li><b>G</b> : dépenses de consommation des administrations publiques ;</li>'+
+'<li><b>X</b> : exportations (utilisation par le reste du monde) ;</li>'+
+'<li><b>ΔStocks</b> : variation des stocks (production non encore vendue).</li></ul>'+
+'<div class="encart enc-ex"><b>💡 Exemple chiffré (Md€)</b>PIB = 2 500 ; M = 800 → Ressources = 3 300.<br>C = 1 300 ; I = 600 ; G = 650 ; X = 720 ; ΔS = 30 → Emplois = 3 300. ✔ L\'équilibre est vérifié — il l\'est TOUJOURS, par construction comptable.</div>'+
+'<div class="encart enc-warn"><b>⚠️ Piège classique</b>C\'est une <b>identité comptable</b>, pas un signe de bonne santé : l\'équilibre emplois-ressources est vérifié même en crise. Ne pas confondre avec l\'équilibre budgétaire (T = G) ou l\'équilibre extérieur (X = M), qui, eux, peuvent ne pas être atteints.</div>'+
+'<h3>3. Lire une économie avec cette équation</h3>'+
+'<p>L\'équation permet de raisonner sur les chocs : si C augmente à production inchangée, il faut plus d\'importations, moins d\'exportations ou un déstockage. Si un plan de relance augmente G, une partie de la demande supplémentaire « fuit » en importations — d\'où l\'intérêt de connaître la propension à importer du pays (voir simulateur).</p>'+
+'<h3>4. Le partage du revenu : R = C + S</h3>'+
+'<p>Côté ménages, le revenu disponible se partage entre consommation et épargne :</p>'+
+'<div class="formule">Revenu disponible = Consommation + Épargne<br>Taux d\'épargne = S / RDB × 100 (France ≈ 15-18 %)</div>'+
+'<p>La <b>propension moyenne à consommer</b> (C/R) diminue quand le revenu augmente (loi psychologique de Keynes) : les hauts revenus épargnent proportionnellement plus.</p>'+
+'<div class="encart enc-key"><b>🔑 L\'essentiel</b>PIB + M = C + I + G + X : identité toujours vraie qui relie production, échanges extérieurs et demande. Côté ménages : R = C + S. Ces équations sont les outils de base pour analyser une conjoncture ou un plan de relance.</div>'},
+
+{id:"ch6", ico:"🚀", titre:"Chapitre 6 — Multiplicateur et politiques", comp:["multi","pol"],
+desc:"Comment une injection se propage dans le circuit ; relance, austérité et leurs limites.",
+html:'<h2>🚀 Chapitre 6 — Le multiplicateur et les politiques économiques</h2>'+
+'<h3>1. L\'intuition : la dépense des uns fait le revenu des autres</h3>'+
+'<p>Supposons que l\'État lance 100 Md€ de travaux publics. Les entreprises de BTP reçoivent 100 Md€ et les distribuent en salaires et profits. Les ménages bénéficiaires en consomment une partie — disons 80 % — soit 80 Md€ qui deviennent des revenus pour d\'autres entreprises, qui redistribuent... et ainsi de suite : 100 + 80 + 64 + 51,2 + ... Chaque vague est plus petite car une partie du revenu <b>fuit</b> (épargne, impôts, importations).</p>'+
+'<div class="formule">ΔY = k × ΔDépense initiale<br>k = 1 / (1 − c)  [économie fermée sans État]<br>k = 1 / (1 − c(1 − t) + m)  [avec État et extérieur]</div>'+
+'<p>où c = propension marginale à consommer, t = taux de prélèvements, m = propension à importer.</p>'+
+'<div class="encart enc-ex"><b>💡 Exemple</b>c = 0,8, sans État ni extérieur : k = 1/(1 − 0,8) = <b>5</b>. Les 100 Md€ injectés créent à terme 500 Md€ de revenu supplémentaire.<br>Avec t = 0,25 et m = 0,15 : k = 1/(1 − 0,8×0,75 + 0,15) = 1/0,55 ≈ <b>1,8</b>. Les fuites réduisent fortement le multiplicateur.</div>'+
+'<h3>2. Les politiques conjoncturelles</h3>'+
+'<table><tr><th>Politique</th><th>Instruments</th><th>Objectif</th></tr>'+
+'<tr><td><b>Relance</b> (expansionniste)</td><td>↑ G, ↓ impôts, ↑ prestations ; baisse des taux d\'intérêt</td><td>Stimuler la demande, réduire le chômage</td></tr>'+
+'<tr><td><b>Rigueur</b> (austérité)</td><td>↓ G, ↑ impôts ; hausse des taux</td><td>Réduire inflation et déficits</td></tr></table>'+
+'<p>La politique <b>budgétaire</b> (État : G et T) et la politique <b>monétaire</b> (banque centrale : taux d\'intérêt) sont les deux grands leviers conjoncturels.</p>'+
+'<h3>3. Les limites de la relance</h3>'+
+'<ul><li><b>Fuite par les importations</b> : dans une économie très ouverte, la relance profite aux producteurs étrangers (échec de la relance française de 1981) ;</li>'+
+'<li><b>Déficit et dette publics</b> : la relance creuse le déficit (G &gt; T), qu\'il faudra financer ;</li>'+
+'<li><b>Inflation</b> : si l\'appareil productif est saturé, la demande supplémentaire fait monter les prix plutôt que les quantités ;</li>'+
+'<li><b>Comportements d\'épargne</b> : si les ménages, inquiets, épargnent le revenu supplémentaire (c faible), le multiplicateur s\'effondre.</li></ul>'+
+'<div class="encart enc-warn"><b>⚠️ À retenir pour l\'examen</b>Le multiplicateur est d\'autant plus FORT que les fuites sont FAIBLES : c élevé, t faible, m faible. Testez-le dans le simulateur : passez m de 0,15 à 0,35 et observez l\'effondrement de k.</div>'+
+'<h3>4. Le circuit, un outil de diagnostic</h3>'+
+'<p>Le raisonnement en circuit permet de comprendre les crises : en 2008 puis en 2020, la chute d\'un flux (crédit, puis consommation confinée) s\'est propagée à tout le circuit — d\'où les plans de soutien massifs (« quoi qu\'il en coûte ») destinés à maintenir les injections face à l\'explosion des fuites.</p>'+
+'<div class="encart enc-key"><b>🔑 L\'essentiel</b>Une injection initiale crée des vagues successives de revenus : ΔY = k × ΔG avec k = 1/(1 − c(1 − t) + m). La relance stimule la demande mais bute sur les importations, le déficit et l\'inflation. Le circuit est l\'outil de base du diagnostic conjoncturel.</div>'}
+];
+</script>
+<script>
+"use strict";
+/* ============================================================
+   BANQUE DE QUIZ — 72 questions (12 par chapitre)
+   ============================================================ */
+const QUIZ = [
+/* ---------- Chapitre 1 : agents (12) ---------- */
+{ch:"ch1",c:"agents",q:"Quelle est la fonction principale des ménages ?",o:["Produire des biens marchands","Consommer","Financer l'économie","Redistribuer les revenus"],a:1,e:"Les ménages consomment les biens et services ; ils fournissent aussi le travail, mais leur fonction principale en comptabilité nationale est la consommation."},
+{ch:"ch1",c:"agents",q:"Quelle est la ressource principale des administrations publiques ?",o:["Le chiffre d'affaires","Les dons","Les prélèvements obligatoires","Les intérêts reçus"],a:2,e:"Les APU se financent par les impôts et les cotisations sociales : les prélèvements obligatoires."},
+{ch:"ch1",c:"agents",q:"Une banque appartient au secteur institutionnel des :",o:["Sociétés non financières","Sociétés financières","APU","ISBLSM"],a:1,e:"Les banques et assurances forment les sociétés financières, dont la fonction est de financer l'économie."},
+{ch:"ch1",c:"agents",q:"La production non marchande est fournie :",o:["Uniquement gratuitement","À un prix supérieur au coût","Gratuitement ou à un prix < 50 % du coût de production","Uniquement par les entreprises"],a:2,e:"Critère INSEE : un prix inférieur à 50 % du coût de production caractérise le non marchand."},
+{ch:"ch1",c:"agents",q:"Un professeur de lycée public est classé, pour son travail, dans :",o:["Les ménages","Les entreprises","Les APU","Les ISBLSM"],a:2,e:"Il produit un service non marchand (l'éducation publique) pour le compte d'une administration publique."},
+{ch:"ch1",c:"agents",q:"Le « reste du monde » désigne :",o:["Les pays pauvres","Les agents non résidents en relation avec l'économie nationale","Les touristes étrangers uniquement","Les multinationales"],a:1,e:"C'est un agent fictif qui regroupe tous les non-résidents échangeant avec les agents résidents."},
+{ch:"ch1",c:"agents",q:"Quelle est la ressource principale d'une société non financière ?",o:["Les subventions","Les cotisations","Le produit de ses ventes","Les impôts"],a:2,e:"Une entreprise vit de son chiffre d'affaires, c'est-à-dire de la vente de sa production marchande."},
+{ch:"ch1",c:"agents",q:"Une association sportive financée par les cotisations de ses membres appartient aux :",o:["APU","Sociétés financières","ISBLSM","Ménages"],a:2,e:"Les Institutions Sans But Lucratif au Service des Ménages produisent des services non marchands financés par dons et cotisations."},
+{ch:"ch1",c:"agents",q:"Quel agent a pour fonction principale la redistribution des revenus ?",o:["Les banques","Les APU","Les entreprises","Le reste du monde"],a:1,e:"Les APU prélèvent (impôts, cotisations) et reversent (prestations, subventions) : c'est la redistribution."},
+{ch:"ch1",c:"agents",q:"Un agent économique se définit par :",o:["Sa taille","Sa fonction principale et ses ressources principales","Son statut juridique uniquement","Sa nationalité"],a:1,e:"La comptabilité nationale classe les agents selon leur comportement économique : fonction et ressources principales."},
+{ch:"ch1",c:"agents",q:"La crèche municipale facturée 2 €/h pour un coût de 10 €/h produit un service :",o:["Marchand","Non marchand","Intermédiaire","Importé"],a:1,e:"2 € < 50 % de 10 € : le prix ne couvre pas la moitié du coût, la production est non marchande."},
+{ch:"ch1",c:"agents",q:"Pourquoi dit-on que les agents économiques sont interdépendants ?",o:["Ils appartiennent tous à l'État","Chacun a besoin des flux fournis par les autres","Ils ont les mêmes ressources","Ils prennent leurs décisions ensemble"],a:1,e:"Entreprises sans travail des ménages, ménages sans revenus des entreprises, État sans impôts... : aucun agent ne fonctionne isolément."},
+/* ---------- Chapitre 2 : flux (12) ---------- */
+{ch:"ch2",c:"flux",q:"Le versement d'un salaire est un flux :",o:["Réel","Monétaire","De stock","Non marchand"],a:1,e:"Le salaire est un mouvement de monnaie, contrepartie du flux réel de travail."},
+{ch:"ch2",c:"flux",q:"La livraison d'une pizza commandée en ligne est un flux :",o:["Monétaire","Réel","Financier","De transfert"],a:1,e:"Un bien circule : flux réel. Le paiement en ligne est sa contrepartie monétaire."},
+{ch:"ch2",c:"flux",q:"Quelle est la contrepartie monétaire du flux réel de travail ?",o:["La consommation","Le salaire","L'impôt","Le crédit"],a:1,e:"Les ménages fournissent le travail (flux réel), les employeurs versent le salaire (flux monétaire)."},
+{ch:"ch2",c:"flux",q:"Un flux sans contrepartie directe s'appelle :",o:["Un investissement","Un transfert","Une exportation","Un stock"],a:1,e:"Prestations sociales, subventions et dons sont des transferts : rien n'est fourni directement en échange."},
+{ch:"ch2",c:"flux",q:"Le PIB de l'année 2025 est :",o:["Un stock","Un flux","Un transfert","Un solde"],a:1,e:"Il mesure la production PENDANT une période : c'est un flux. Le patrimoine, lui, est un stock."},
+{ch:"ch2",c:"flux",q:"Le solde de votre Livret A au 31 décembre est :",o:["Un flux","Un stock","Un transfert","Une injection"],a:1,e:"Mesuré À une date donnée, c'est un stock — que les flux d'épargne font varier."},
+{ch:"ch2",c:"flux",q:"Dans le circuit simplifié à deux agents, les revenus versés par les entreprises reviennent vers elles grâce à :",o:["L'épargne","Les impôts","La consommation des ménages","Les exportations"],a:2,e:"Les ménages dépensent leurs revenus en consommation : la boucle production → revenus → dépenses se referme."},
+{ch:"ch2",c:"flux",q:"« Toute dépense d'un agent est... » :",o:["...une perte pour l'économie","...le revenu d'un autre agent","...un flux réel","...une fuite du circuit"],a:1,e:"C'est le principe fondamental du raisonnement en circuit : ma dépense est votre revenu."},
+{ch:"ch2",c:"flux",q:"Quand vous payez vos courses 60 € au supermarché, le flux réel est :",o:["Les 60 €","Les marchandises emportées","Le ticket de caisse","La TVA"],a:1,e:"Les biens transférés constituent le flux réel ; les 60 € sont le flux monétaire en contrepartie."},
+{ch:"ch2",c:"flux",q:"Une allocation familiale est :",o:["Un flux monétaire avec contrepartie","Un transfert sans contrepartie directe","Un flux réel","Un prêt"],a:1,e:"C'est un revenu de transfert : le ménage ne fournit rien en échange direct."},
+{ch:"ch2",c:"flux",q:"Le parc de logements d'un pays est un ________ ; la construction annuelle est un ________.",o:["flux / stock","stock / flux","transfert / flux","stock / transfert"],a:1,e:"Le parc existe à une date (stock) ; la construction se mesure sur l'année (flux) et fait croître le stock."},
+{ch:"ch2",c:"flux",q:"Dans une économie monétisée, presque chaque flux réel :",o:["Est interdit","A une contrepartie monétaire de sens inverse","Est un transfert","Réduit le PIB"],a:1,e:"Principe de la double contrepartie : bien contre paiement, travail contre salaire."},
+/* ---------- Chapitre 3 : circuit élargi (12) ---------- */
+{ch:"ch3",c:"circuit",q:"Parmi ces éléments, lequel est une FUITE du circuit ?",o:["L'investissement","Les exportations","L'épargne","Les dépenses publiques"],a:2,e:"S, T et M sont les trois fuites : du revenu qui ne revient pas directement en dépense nationale."},
+{ch:"ch3",c:"circuit",q:"Parmi ces éléments, lequel est une INJECTION ?",o:["Les importations","Les impôts","L'épargne","Les exportations"],a:3,e:"I, G et X sont les trois injections : des dépenses qui entrent dans le circuit."},
+{ch:"ch3",c:"circuit",q:"L'équilibre du circuit s'écrit :",o:["S + I = T + G","S + T + M = I + G + X","C + S = I + G","PIB = C + S"],a:1,e:"Fuites (S + T + M) = Injections (I + G + X) : condition de bouclage du circuit élargi."},
+{ch:"ch3",c:"finance",q:"Un agent dont l'épargne dépasse ses investissements est en situation de :",o:["Besoin de financement","Capacité de financement","Déficit","Faillite"],a:1,e:"Il peut prêter son excédent : c'est typiquement le cas des ménages pris globalement."},
+{ch:"ch3",c:"finance",q:"Le financement par crédit bancaire est dit :",o:["Direct","Indirect (intermédié)","Interne","Participatif"],a:1,e:"La banque s'intercale entre épargnants et emprunteurs : financement externe indirect."},
+{ch:"ch3",c:"finance",q:"Quand une banque accorde un crédit, elle :",o:["Prête uniquement l'épargne collectée","Crée de la monnaie","Réduit la masse monétaire","Emprunte à l'État"],a:1,e:"« Les crédits font les dépôts » : l'octroi de crédit crée de la monnaie scripturale nouvelle."},
+{ch:"ch3",c:"redis",q:"Revenu disponible =",o:["Revenus primaires + prélèvements − prestations","Revenus primaires − prélèvements + prestations","Salaires + profits","Consommation − épargne"],a:1,e:"La redistribution retire les prélèvements et ajoute les prestations aux revenus primaires."},
+{ch:"ch3",c:"redis",q:"Un ménage gagne 2 800 €, paie 600 € de prélèvements et reçoit 250 € de prestations. Son revenu disponible est :",o:["2 800 €","2 450 €","2 200 €","3 150 €"],a:1,e:"2 800 − 600 + 250 = 2 450 €."},
+{ch:"ch3",c:"redis",q:"Les commandes publiques passées aux entreprises de BTP sont :",o:["Une fuite","Une injection via les dépenses publiques G","Un transfert aux ménages","Une importation"],a:1,e:"L'État injecte de la demande dans le circuit : les dépenses publiques soutiennent l'activité des entreprises."},
+{ch:"ch3",c:"ext",q:"Pour l'économie nationale, les importations sont :",o:["Une injection","Une fuite","Un investissement","Un transfert"],a:1,e:"La dépense nationale part rémunérer des producteurs étrangers : elle fuit du circuit national."},
+{ch:"ch3",c:"ext",q:"Le solde extérieur se calcule par :",o:["M − X","X − M","X + M","PIB − M"],a:1,e:"Exportations moins importations. Positif = excédent ; négatif = déficit extérieur."},
+{ch:"ch3",c:"circuit",q:"Si les injections dépassent les fuites, l'activité économique :",o:["Ralentit","S'accélère","Reste stable","Devient déficitaire"],a:1,e:"Plus de demande entre dans le circuit qu'il n'en sort : la production est stimulée."},
+/* ---------- Chapitre 4 : PIB (12) ---------- */
+{ch:"ch4",c:"pib",q:"Valeur ajoutée =",o:["Chiffre d'affaires + subventions","Production − consommations intermédiaires","Ventes − salaires","Production − investissement"],a:1,e:"La VA mesure la richesse réellement créée, en déduisant les biens et services détruits ou incorporés dans la production."},
+{ch:"ch4",c:"pib",q:"Un restaurateur produit pour 380 000 € et achète 145 000 € d'ingrédients, énergie et serviettes. Sa VA est :",o:["525 000 €","235 000 €","380 000 €","145 000 €"],a:1,e:"380 000 − 145 000 = 235 000 € de richesse nouvelle créée."},
+{ch:"ch4",c:"pib",q:"Pourquoi additionne-t-on les VA et non les chiffres d'affaires pour calculer le PIB ?",o:["C'est plus rapide","Pour éviter les doubles comptages","Parce que le CA est secret","Pour exclure les services"],a:1,e:"La farine serait comptée chez le meunier puis dans le pain : les CI seraient comptées plusieurs fois."},
+{ch:"ch4",c:"pib",q:"Le PIB mesure la production réalisée :",o:["Par les entreprises nationales dans le monde","Sur le territoire national","Uniquement par le secteur privé","Uniquement marchande"],a:1,e:"Critère du territoire (« intérieur ») : y compris les entreprises étrangères installées dans le pays."},
+{ch:"ch4",c:"pib",q:"Comment la production non marchande est-elle comptée dans le PIB ?",o:["Elle ne l'est pas","À son prix de vente","À son coût de production","Au double de son coût"],a:2,e:"Faute de prix de marché, on la valorise par ce qu'elle coûte (surtout les salaires des agents publics)."},
+{ch:"ch4",c:"pib",q:"L'approche « demande » du PIB s'écrit :",o:["PIB = C + I + G + (X − M)","PIB = C + S","PIB = Σ CA","PIB = S + T + M"],a:0,e:"Le PIB est absorbé par la consommation, l'investissement, les dépenses publiques et le solde extérieur."},
+{ch:"ch4",c:"pib",q:"Le PIB en volume corrige le PIB en valeur :",o:["Des importations","De l'inflation","Des impôts","Du chômage"],a:1,e:"À prix constants, on isole l'évolution des quantités réellement produites : c'est la vraie croissance."},
+{ch:"ch4",c:"pib",q:"PIB nominal +5 %, inflation +3 % : la croissance réelle est d'environ :",o:["8 %","5 %","2 %","3 %"],a:2,e:"Croissance réelle ≈ croissance nominale − inflation = 5 − 3 = 2 %."},
+{ch:"ch4",c:"pib",q:"Lequel de ces éléments N'EST PAS compté dans le PIB ?",o:["Les services d'un plombier déclaré","Le ménage fait chez soi gratuitement","Les cours d'un lycée public","Un repas au restaurant"],a:1,e:"Le travail domestique non rémunéré échappe au PIB — grande limite de l'indicateur."},
+{ch:"ch4",c:"pib",q:"La VA créée est partagée entre :",o:["Uniquement les actionnaires","Salariés, État, prêteurs et propriétaires de l'entreprise","Uniquement les salariés","Les clients"],a:1,e:"Salaires, impôts et cotisations, intérêts, profit (EBE) : la VA rémunère tous ceux qui contribuent à la production."},
+{ch:"ch4",c:"pib",q:"Une marée noire suivie de coûteux travaux de dépollution :",o:["Diminue le PIB","Augmente le PIB","Ne change pas le PIB","Sort du PIB"],a:1,e:"Paradoxe : les dépenses de dépollution sont une production comptabilisée. Le PIB mesure l'activité, pas le bien-être."},
+{ch:"ch4",c:"pib",q:"Quel indicateur complète le PIB en intégrant santé et éducation ?",o:["Le CAC 40","L'IDH","Le SMIC","La balance commerciale"],a:1,e:"L'indice de développement humain combine niveau de vie, espérance de vie et scolarisation."},
+/* ---------- Chapitre 5 : équilibre (12) ---------- */
+{ch:"ch5",c:"equilibre",q:"L'équilibre emplois-ressources s'écrit :",o:["PIB + M = C + I + G + X","PIB = C + S + T","PIB − M = C + I","S + T + M = I + G + X"],a:0,e:"Ressources (production nationale + importations) = Emplois (C, I, G, X et variation de stocks)."},
+{ch:"ch5",c:"equilibre",q:"Dans l'équation emplois-ressources, les ressources sont :",o:["C et I","PIB et M","X et M","S et T"],a:1,e:"Les produits disponibles viennent soit de la production nationale (PIB), soit de l'étranger (M)."},
+{ch:"ch5",c:"equilibre",q:"PIB = 2 400, M = 700, C = 1 250, I = 580, G = 620, ΔS = 0. Les exportations valent :",o:["650","700","750","550"],a:0,e:"X = (PIB + M) − C − I − G = 3 100 − 2 450 = 650."},
+{ch:"ch5",c:"equilibre",q:"L'équilibre emplois-ressources est vérifié :",o:["Seulement en période de croissance","Toujours, par construction comptable","Seulement si X = M","Seulement sans inflation"],a:1,e:"C'est une identité comptable : tout produit disponible est forcément utilisé (au pire, stocké)."},
+{ch:"ch5",c:"equilibre",q:"Le revenu disponible des ménages se partage entre :",o:["Impôts et cotisations","Consommation et épargne","Salaires et profits","Ressources et emplois"],a:1,e:"R = C + S : ce qui n'est pas consommé est épargné, par définition."},
+{ch:"ch5",c:"equilibre",q:"Le taux d'épargne des ménages français est de l'ordre de :",o:["2 %","15-18 %","40 %","60 %"],a:1,e:"Autour de 15 à 18 % du revenu disponible brut — parmi les plus élevés d'Europe."},
+{ch:"ch5",c:"equilibre",q:"Selon la loi psychologique de Keynes, quand le revenu augmente :",o:["La part consommée augmente","La part consommée diminue","Tout est épargné","Rien ne change"],a:1,e:"La propension moyenne à consommer diminue : les hauts revenus épargnent proportionnellement davantage."},
+{ch:"ch5",c:"equilibre",q:"La FBCF désigne :",o:["La consommation des ménages","L'investissement","Les exportations","Les impôts"],a:1,e:"Formation Brute de Capital Fixe : acquisition de biens de production durables (machines, bâtiments, logiciels)."},
+{ch:"ch5",c:"equilibre",q:"Si la consommation augmente à production et exportations inchangées, il faut :",o:["Moins d'importations","Plus d'importations ou un déstockage","Plus d'épargne","Une baisse du PIB"],a:1,e:"L'équation doit rester équilibrée : la demande supplémentaire est servie par l'étranger ou par les stocks."},
+{ch:"ch5",c:"equilibre",q:"Ne pas confondre l'équilibre emplois-ressources avec :",o:["L'équilibre budgétaire (T = G)","La loi de l'offre","Le taux de change","Le taux d'intérêt"],a:0,e:"L'identité comptable est toujours vraie ; l'équilibre budgétaire ou extérieur, eux, peuvent ne pas être atteints."},
+{ch:"ch5",c:"equilibre",q:"Un revenu disponible de 2 600 € avec 2 210 € consommés donne un taux d'épargne de :",o:["10 %","15 %","20 %","25 %"],a:1,e:"S = 390 ; 390/2 600 = 15 %."},
+{ch:"ch5",c:"equilibre",q:"La variation de stocks dans l'équation emplois-ressources représente :",o:["Les pertes","La production non encore vendue","Les importations","L'épargne des entreprises"],a:1,e:"Ce qui est produit mais pas encore acheté est « employé » en stocks."},
+/* ---------- Chapitre 6 : multiplicateur (12) ---------- */
+{ch:"ch6",c:"multi",q:"En économie fermée sans État, le multiplicateur vaut :",o:["1/c","1/(1−c)","c/(1−c)","1−c"],a:1,e:"k = 1/(1−c) : avec c = 0,8, chaque euro injecté crée 5 € de revenu au total."},
+{ch:"ch6",c:"multi",q:"Avec c = 0,75, le multiplicateur simple vaut :",o:["2","3","4","5"],a:2,e:"k = 1/(1−0,75) = 1/0,25 = 4."},
+{ch:"ch6",c:"multi",q:"Le mécanisme du multiplicateur repose sur l'idée que :",o:["Les prix augmentent","La dépense des uns fait le revenu des autres","La monnaie perd sa valeur","L'État imprime des billets"],a:1,e:"Chaque vague de dépense devient un revenu qui est en partie redépensé : effet en cascade."},
+{ch:"ch6",c:"multi",q:"Le multiplicateur est d'autant plus fort que :",o:["Les fuites sont importantes","Les fuites sont faibles","Les impôts sont élevés","Les importations sont élevées"],a:1,e:"Épargne, impôts et importations réduisent chaque vague de redépense : moins de fuites = plus d'effet."},
+{ch:"ch6",c:"multi",q:"Avec c = 0,8, t = 0,25 et m = 0,15, k = 1/(1 − 0,8×0,75 + 0,15) vaut environ :",o:["5","3,3","1,8","0,8"],a:2,e:"Dénominateur : 1 − 0,6 + 0,15 = 0,55 ; k ≈ 1,82. Les fuites divisent presque par 3 le multiplicateur simple."},
+{ch:"ch6",c:"multi",q:"Si k = 2 et que l'État injecte 50 Md€, le revenu national augmente à terme de :",o:["25 Md€","50 Md€","100 Md€","200 Md€"],a:2,e:"ΔY = k × ΔG = 2 × 50 = 100 Md€."},
+{ch:"ch6",c:"pol",q:"Une politique de relance consiste à :",o:["Baisser les dépenses publiques","Augmenter G ou baisser les impôts","Augmenter les taux d'intérêt","Limiter les crédits"],a:1,e:"Objectif : stimuler la demande globale pour soutenir l'activité et l'emploi."},
+{ch:"ch6",c:"pol",q:"La politique monétaire est menée par :",o:["Le Parlement","La banque centrale","Les banques commerciales","Le patronat"],a:1,e:"La banque centrale (BCE en zone euro) agit sur les taux d'intérêt et la liquidité."},
+{ch:"ch6",c:"pol",q:"Pourquoi la relance de 1981 en France a-t-elle largement échoué ?",o:["Les impôts ont baissé","La demande a fui en importations","Le chômage était nul","L'épargne a disparu"],a:1,e:"La demande supplémentaire s'est portée sur des produits étrangers : fuite par les importations, déficit extérieur creusé."},
+{ch:"ch6",c:"pol",q:"Une politique de rigueur vise en priorité à :",o:["Créer de l'inflation","Réduire déficits et inflation","Augmenter les salaires","Relancer la consommation"],a:1,e:"En freinant la demande (baisse de G, hausse de T), on réduit inflation et déficits — au prix d'un ralentissement."},
+{ch:"ch6",c:"pol",q:"Si les ménages inquiets épargnent tout revenu supplémentaire, le multiplicateur :",o:["Explose","S'effondre","Reste constant","Devient négatif"],a:1,e:"c chute, donc 1−c augmente : chaque vague de redépense s'assèche, la relance perd son efficacité."},
+{ch:"ch6",c:"pol",q:"Le « quoi qu'il en coûte » de 2020 visait à :",o:["Augmenter les fuites du circuit","Maintenir les injections face à l'effondrement d'un flux","Réduire les dépenses publiques","Bloquer les prix"],a:1,e:"Face à la chute de la consommation et de la production, l'État a massivement injecté pour éviter la spirale récessive du circuit."}
+];
+</script>
+<script>
+"use strict";
+/* ============================================================
+   DONNÉES JEUX
+   ============================================================ */
+const TERMS = [
+{t:"Valeur ajoutée",d:"Production − consommations intermédiaires",c:"pib"},
+{t:"PIB",d:"Somme des valeurs ajoutées produites sur le territoire",c:"pib"},
+{t:"Flux réel",d:"Mouvement de biens, services ou travail",c:"flux"},
+{t:"Flux monétaire",d:"Mouvement de monnaie en contrepartie d'un flux réel",c:"flux"},
+{t:"Ménages",d:"Agents dont la fonction principale est la consommation",c:"agents"},
+{t:"APU",d:"Produisent des services non marchands et redistribuent",c:"agents"},
+{t:"Sociétés financières",d:"Collectent l'épargne et accordent des crédits",c:"agents"},
+{t:"Reste du monde",d:"Agent fictif regroupant les non-résidents",c:"agents"},
+{t:"Fuite",d:"Épargne, prélèvements ou importations sortant du circuit",c:"circuit"},
+{t:"Injection",d:"Investissement, dépenses publiques ou exportations",c:"circuit"},
+{t:"Épargne",d:"Partie du revenu disponible non consommée",c:"equilibre"},
+{t:"FBCF",d:"Acquisition de biens de production durables",c:"equilibre"},
+{t:"Revenu disponible",d:"Revenus primaires − prélèvements + prestations",c:"redis"},
+{t:"Prestations sociales",d:"Revenus de transfert versés par les APU aux ménages",c:"redis"},
+{t:"Prélèvements obligatoires",d:"Impôts et cotisations sociales",c:"redis"},
+{t:"Consommations intermédiaires",d:"Biens et services détruits ou transformés lors de la production",c:"pib"},
+{t:"Multiplicateur",d:"Coefficient d'amplification d'une injection : ΔY = k × ΔG",c:"multi"},
+{t:"Propension à consommer",d:"Part du revenu supplémentaire qui est consommée",c:"multi"},
+{t:"Exportations",d:"Ventes de produits nationaux au reste du monde",c:"ext"},
+{t:"Importations",d:"Achats de produits étrangers par les résidents",c:"ext"},
+{t:"Capacité de financement",d:"Épargne supérieure aux besoins d'investissement",c:"finance"},
+{t:"Besoin de financement",d:"Investissement supérieur à l'épargne disponible",c:"finance"},
+{t:"Politique de relance",d:"Hausse de G ou baisse des impôts pour stimuler la demande",c:"pol"},
+{t:"Politique de rigueur",d:"Freiner la demande pour réduire inflation et déficits",c:"pol"},
+{t:"Stock",d:"Grandeur mesurée à une date donnée",c:"flux"},
+{t:"Production non marchande",d:"Fournie gratuitement ou à moins de 50 % de son coût",c:"agents"},
+{t:"Équilibre emplois-ressources",d:"PIB + M = C + I + G + X",c:"equilibre"},
+{t:"Création monétaire",d:"Les crédits font les dépôts",c:"finance"}
+];
+
+const WHOAMI = [
+{c:["Je fournis le travail aux autres agents.","Ma fonction principale est la consommation.","Je perçois salaires et prestations sociales."],a:"Ménages"},
+{c:["Je produis des biens et services marchands.","Ma ressource principale est mon chiffre d'affaires.","J'investis et je verse des salaires."],a:"Entreprises"},
+{c:["Je collecte l'épargne et j'accorde des crédits.","Je crée de la monnaie.","Je mets en relation prêteurs et emprunteurs."],a:"Banques"},
+{c:["Je prélève impôts et cotisations.","Je produis des services non marchands.","Je redistribue les revenus."],a:"État (APU)"},
+{c:["Je regroupe tous les agents non résidents.","Je vous vends vos importations.","J'achète vos exportations."],a:"Reste du monde"},
+{c:["Je suis un flux monétaire versé sans contrepartie directe.","Je corrige les inégalités.","Retraites et allocations font partie de moi."],a:"Prestations sociales"},
+{c:["Je suis la partie du revenu qui ne part pas en consommation.","Je suis une fuite du circuit.","Les banques me transforment en financement."],a:"Épargne"},
+{c:["Je mesure la richesse créée sur un territoire.","On m'obtient en sommant les valeurs ajoutées.","On me critique car j'ignore le bénévolat."],a:"PIB"},
+{c:["J'amplifie l'effet d'une dépense publique initiale.","Je suis d'autant plus fort que les fuites sont faibles.","Ma formule simple : 1/(1−c)."],a:"Multiplicateur"},
+{c:["Je suis une injection venue de l'étranger.","Je suis une demande adressée aux producteurs nationaux.","Mon sigle est X."],a:"Exportations"},
+{c:["Je suis détruite ou transformée pendant la production.","On me soustrait de la production pour obtenir la VA.","La farine du boulanger, c'est moi."],a:"Consommations intermédiaires"},
+{c:["Je suis l'investissement en comptabilité nationale.","Machines, bâtiments et logiciels me composent.","Mon sigle a 4 lettres."],a:"FBCF"}
+];
+const WHOAMI_CHOICES = ["Ménages","Entreprises","Banques","État (APU)","Reste du monde","Prestations sociales","Épargne","PIB","Multiplicateur","Exportations","Consommations intermédiaires","FBCF"];
+
+/* ============================================================
+   TUTEUR — base de connaissances
+   ============================================================ */
+const KB = [
+{k:["bonjour","salut","hello","coucou","bonsoir"],t:"👋 Bonjour !",a:"Je suis ÉcoBot, ton tuteur sur le circuit économique. Pose-moi une question : une définition (« c'est quoi la valeur ajoutée ? »), un mécanisme (« comment marche le multiplicateur ? ») ou une formule (« comment calculer le PIB ? »)."},
+{k:["merci","super","genial","parfait","top"],t:"🙂 Avec plaisir !",a:"N'hésite pas à enchaîner : le meilleur moyen de mémoriser, c'est de reformuler puis de te tester dans l'onglet Quiz. Une autre question ?"},
+{k:["aide","help","quoi demander","comment marche","fonctionne","utiliser"],t:"🧭 Comment m'utiliser",a:"Je réponds aux questions sur : les agents économiques, les flux, le circuit, la valeur ajoutée, le PIB, l'équilibre emplois-ressources, la redistribution, le financement, les échanges extérieurs, le multiplicateur et les politiques économiques. Essaie par exemple : « différence entre flux réel et flux monétaire »."},
+{k:["agent","agents economiques","secteur institutionnel","acteurs"],t:"👥 Les agents économiques",a:"Un agent économique est un centre de décision autonome, défini par sa fonction principale et ses ressources principales. On en distingue 5 (+1) :\n• Ménages → consommer (ressources : salaires, prestations)\n• Sociétés non financières → produire du marchand (ressource : ventes)\n• Sociétés financières → financer (intérêts, commissions)\n• APU → services non marchands + redistribution (prélèvements)\n• Reste du monde → échanges extérieurs\n• ISBLSM → services non marchands associatifs (dons, cotisations)"},
+{k:["menage","menages","famille","consommateur"],t:"🏠 Les ménages",a:"Les ménages regroupent les personnes vivant sous le même toit. Fonction principale : la consommation. Ils fournissent aussi le travail, perçoivent des revenus primaires (salaires, revenus de la propriété), paient impôts et cotisations, reçoivent des prestations, puis répartissent leur revenu disponible entre consommation et épargne : R = C + S."},
+{k:["entreprise","entreprises","societe non financiere","production","produire","producteur"],t:"🏭 Les entreprises",a:"Les sociétés non financières produisent des biens et services MARCHANDS (vendus à un prix couvrant au moins les coûts). Elles combinent travail et capital, versent des revenus (salaires, dividendes, impôts, intérêts) et investissent (FBCF). Leur ressource principale : le chiffre d'affaires. Leur contribution réelle à la richesse se mesure par la valeur ajoutée."},
+{k:["banque","banques","societe financiere","financier","assurance"],t:"🏦 Les sociétés financières",a:"Banques et assurances financent l'économie : elles collectent l'épargne (dépôts) et accordent des crédits — c'est le financement indirect ou intermédié. Point clé : en accordant un crédit, une banque CRÉE de la monnaie (« les crédits font les dépôts »). Elles relient les agents à capacité de financement (ménages) et ceux à besoin de financement (entreprises, État)."},
+{k:["etat","apu","administration","administrations publiques","secu","securite sociale","collectivites"],t:"🏛️ Les administrations publiques",a:"Les APU (État, collectivités territoriales, Sécurité sociale) ont deux fonctions : produire des services NON MARCHANDS (école, justice, police — fournis gratuitement ou quasi) et REDISTRIBUER les revenus. Ressources : les prélèvements obligatoires (impôts + cotisations). Emplois : dépenses publiques G, prestations sociales, subventions."},
+{k:["reste du monde","rdm","exterieur","etranger","non residents"],t:"🌍 Le reste du monde",a:"Agent fictif regroupant tous les non-résidents en relation avec l'économie nationale. Il permet d'intégrer au circuit les exportations X (injection : demande étrangère adressée aux producteurs nationaux) et les importations M (fuite : dépense nationale qui part à l'étranger). Solde extérieur = X − M."},
+{k:["flux reel","flux monetaire","difference flux","types de flux","flux"],t:"🔁 Flux réels et monétaires",a:"Un flux est un mouvement entre deux agents pendant une période.\n• Flux RÉEL : biens, services ou travail (la pizza livrée, l'heure de travail).\n• Flux MONÉTAIRE : la monnaie versée en contrepartie (le paiement, le salaire).\nPrincipe de la double contrepartie : presque chaque flux réel a un flux monétaire de sens inverse. Exceptions : les TRANSFERTS (prestations, subventions, dons), versés sans contrepartie directe."},
+{k:["stock","difference stock","stock et flux"],t:"📦 Stock vs flux",a:"Un FLUX se mesure PENDANT une période : le salaire de mars, le PIB de 2025, l'épargne de l'année. Un STOCK se mesure À une date : le solde du Livret A au 31/12, le parc de logements. Les flux font varier les stocks : épargner 200 € (flux) augmente le patrimoine (stock) de 200 €."},
+{k:["circuit","circuit economique","boucle","schema"],t:"🔄 Le circuit économique",a:"Le circuit économique est la représentation schématique des flux entre agents. Il révèle le bouclage fondamental : Production → Revenus → Dépenses → Production... Toute dépense d'un agent est le revenu d'un autre. La production distribue exactement les revenus nécessaires pour l'acheter. Va voir l'onglet « Schéma interactif » pour l'explorer flux par flux !"},
+{k:["valeur ajoutee","va ","richesse creee","consommation intermediaire","consommations intermediaires"],t:"⚙️ La valeur ajoutée",a:"VA = Valeur de la production − Consommations intermédiaires.\nLes CI sont les biens et services détruits ou incorporés pendant la production (farine, énergie, transport). Exemple : un boulanger produit 250 000 € et achète 90 000 € de CI → VA = 160 000 €. Cette richesse nouvelle est partagée entre salariés (salaires), État (impôts), prêteurs (intérêts) et propriétaires (profit)."},
+{k:["pib","produit interieur brut","calcul du pib","mesurer la production","approches"],t:"📊 Le PIB",a:"Le PIB mesure la production réalisée sur le territoire national pendant une période. Trois approches équivalentes (grâce au bouclage du circuit) :\n1. Production : Σ VA + impôts sur produits − subventions\n2. Revenus : salaires + profits (EBE) + impôts sur la production\n3. Demande : PIB = C + I + G + (X − M)\nOn additionne les VA (pas les chiffres d'affaires) pour éviter les doubles comptages. Le non marchand est compté à son coût de production."},
+{k:["pib reel","pib nominal","volume","valeur","prix constants","croissance","inflation"],t:"📈 PIB réel vs nominal",a:"Le PIB en VALEUR (nominal, prix courants) mélange hausse des quantités et hausse des prix. Le PIB en VOLUME (réel, prix constants) neutralise l'inflation : c'est LUI qui mesure la croissance. Règle rapide : croissance réelle ≈ croissance nominale − inflation. Exemple : nominal +5 %, inflation +3 % → croissance réelle ≈ 2 %."},
+{k:["limite","limites du pib","critique","bien etre","idh","bonheur"],t:"⚠️ Les limites du PIB",a:"Le PIB : (1) ignore le travail domestique et le bénévolat ; (2) capte mal l'économie souterraine ; (3) compte positivement des activités néfastes (dépollution après une marée noire) ; (4) ne dit rien des inégalités ni de l'environnement. D'où des indicateurs complémentaires : IDH (santé, éducation, niveau de vie), empreinte carbone, indicateurs de bien-être."},
+{k:["revenu disponible","redistribution","prestations","allocations","impots","prelevements","cotisations"],t:"💶 Redistribution et revenu disponible",a:"Revenu disponible = Revenus primaires − Prélèvements obligatoires + Prestations sociales.\nLes revenus primaires rémunèrent la participation à la production (salaires, profits, loyers...). Les APU les corrigent : elles prélèvent impôts et cotisations, et versent retraites, allocations, RSA... Objectif : réduire les inégalités et assurer contre les risques sociaux. Exemple : 3 000 − 700 + 300 = 2 600 € disponibles pour consommer (C) et épargner (S)."},
+{k:["epargne","epargner","taux d epargne","bas de laine"],t:"🐷 L'épargne",a:"S = Revenu disponible − Consommation. C'est une FUITE du circuit de la dépense... mais pas une richesse perdue : placée en banque, elle finance les crédits et donc l'investissement. Le taux d'épargne français (S/RDB) tourne autour de 15-18 %. Danger keynésien : si tout le monde épargne davantage en même temps, la demande chute, la production aussi — c'est le paradoxe de l'épargne."},
+{k:["investissement","fbcf","capital fixe","machines"],t:"🏗️ L'investissement (FBCF)",a:"La Formation Brute de Capital Fixe est l'acquisition de biens de production durables : machines, bâtiments, logiciels (+ logements pour les ménages). C'est une INJECTION dans le circuit : une demande adressée aux producteurs qui ne provient pas directement des revenus courants. Elle est financée par autofinancement, crédit bancaire ou marchés financiers."},
+{k:["injection","fuite","fuites","injections","bouclage"],t:"🚿 Injections et fuites",a:"FUITES (revenu qui sort du circuit de la dépense) : Épargne S + Prélèvements T + Importations M.\nINJECTIONS (dépense qui entre) : Investissement I + Dépenses publiques G + Exportations X.\nÉquilibre du circuit : S + T + M = I + G + X.\nSi les injections dominent → l'activité accélère ; si les fuites dominent → elle ralentit. C'est la clé de lecture des politiques conjoncturelles."},
+{k:["equilibre emplois ressources","emplois ressources","emplois","ressources","identite comptable"],t:"⚖️ Équilibre emplois-ressources",a:"PIB + M = C + I + G + X (+ variation de stocks).\nRessources : production nationale (PIB) + production étrangère achetée (M). Emplois : consommation, investissement, dépenses publiques, exportations, stocks. C'est une IDENTITÉ COMPTABLE, toujours vérifiée — même en crise. Ne pas confondre avec l'équilibre budgétaire (T = G) ou extérieur (X = M), qui peuvent ne pas être atteints."},
+{k:["multiplicateur","keynes","keynesien","relance comment","effet multiplicateur","1/(1-c)"],t:"🚀 Le multiplicateur keynésien",a:"Une dépense initiale crée des revenus, en partie redépensés, qui créent de nouveaux revenus... ΔY = k × ΔDépense.\n• Formule simple : k = 1/(1 − c)\n• Avec État et extérieur : k = 1/(1 − c(1 − t) + m)\nExemple : c = 0,8 → k = 5. Mais avec t = 0,25 et m = 0,15 → k ≈ 1,8 : les fuites affaiblissent l'effet. Teste-le dans l'onglet Simulateur !"},
+{k:["propension","consommer","propension a consommer","loi psychologique"],t:"🛒 La propension à consommer",a:"La propension marginale à consommer (c) est la part d'un revenu SUPPLÉMENTAIRE consacrée à la consommation (ex. : c = 0,8 → 80 centimes consommés par euro gagné en plus). Loi psychologique de Keynes : quand le revenu augmente, la part consommée diminue — les hauts revenus épargnent proportionnellement plus. c est le moteur du multiplicateur."},
+{k:["relance","politique de relance","plan de relance","expansionniste","stimuler"],t:"🚀 La politique de relance",a:"Politique conjoncturelle expansionniste : hausse des dépenses publiques G, baisse des impôts, hausse des prestations (budgétaire) et/ou baisse des taux d'intérêt (monétaire). Objectif : stimuler la demande globale via le multiplicateur pour soutenir croissance et emploi. Limites : fuite par les importations (échec de 1981), creusement du déficit et de la dette, risque d'inflation si l'offre est saturée."},
+{k:["rigueur","austerite","assainissement","deficit","dette"],t:"✂️ La politique de rigueur",a:"Politique restrictive : baisse de G, hausse des impôts, hausse des taux d'intérêt. Objectifs : réduire l'inflation et les déficits publics. Coût : le multiplicateur joue à l'envers — la baisse des injections déprime la demande et l'activité (récessions des cures d'austérité de la zone euro après 2010). Tout l'art conjoncturel consiste à choisir le bon dosage au bon moment."},
+{k:["politique monetaire","banque centrale","bce","taux d interet","taux directeur"],t:"🏦 La politique monétaire",a:"Menée par la banque centrale (BCE pour la zone euro), elle agit sur les taux d'intérêt directeurs : des taux bas rendent le crédit moins cher → plus d'investissement et de consommation (relance monétaire) ; des taux hauts freinent le crédit et l'inflation (rigueur monétaire). Avec la politique budgétaire (G et T), ce sont les deux grands leviers conjoncturels."},
+{k:["capacite de financement","besoin de financement","financement","financer","credit","emprunt"],t:"💳 Capacité et besoin de financement",a:"Un agent dont l'épargne dépasse ses investissements a une CAPACITÉ de financement (les ménages, globalement). Un agent qui investit plus qu'il n'épargne a un BESOIN de financement (entreprises, APU). Le système financier fait le pont : financement INDIRECT via le crédit bancaire, ou DIRECT via les marchés (actions, obligations). Rappel : un crédit bancaire crée de la monnaie."},
+{k:["exportation","importation","balance commerciale","solde exterieur","commerce exterieur","ouverture"],t:"🌍 Les échanges extérieurs",a:"Exportations X : ventes aux non-résidents → INJECTION (revenus qui entrent). Importations M : achats aux non-résidents → FUITE (dépense qui sort). Solde extérieur = X − M : excédent si positif, déficit si négatif (cas français depuis les années 2000). Plus l'économie est ouverte (m élevé), plus une relance nationale « fuit » vers l'étranger."},
+{k:["marchand","non marchand","gratuit","service public"],t:"🏷️ Marchand vs non marchand",a:"Production MARCHANDE : vendue à un prix couvrant au moins les coûts (baguette, smartphone). Production NON MARCHANDE : gratuite ou à un prix < 50 % du coût (école publique, justice, crèche municipale à 2 €/h coûtant 10 €/h) ; financée par les prélèvements obligatoires et comptée dans le PIB à son coût de production."},
+{k:["consommation","consommer","depenses de consommation"],t:"🛍️ La consommation",a:"La consommation finale C est l'utilisation des biens et services pour satisfaire directement les besoins des ménages. C'est le premier débouché des entreprises (plus de la moitié du PIB français) et le principal canal du bouclage du circuit : les revenus distribués par la production reviennent aux entreprises via C. À ne pas confondre avec les consommations intermédiaires des entreprises."},
+{k:["transfert","sans contrepartie","subvention","don"],t:"↪️ Les transferts",a:"Flux monétaires versés SANS contrepartie directe : prestations sociales (APU → ménages), subventions (APU → entreprises), dons. Ils ne rémunèrent pas une production, ils redistribuent. C'est l'exception au principe de double contrepartie flux réel / flux monétaire."},
+{k:["examen","methode","reviser","conseil","apprendre","retenir","bts","partiel"],t:"🎓 Méthode de révision",a:"Plan efficace avec cette appli :\n1. Lis un chapitre puis valide-le (onglet Cours).\n2. Explore le Schéma en cliquant chaque flux.\n3. Fais le quiz du chapitre ; vise 80 %+.\n4. Joue à Chrono-Défis pour ancrer les définitions.\n5. Manipule le Simulateur pour comprendre le multiplicateur.\n6. Termine par l'Examen blanc de 20 questions.\nÀ l'écrit, définis toujours les termes, cite les formules (VA, PIB, emplois-ressources, k) et illustre d'un exemple chiffré."}
+];
+
+/* ============================================================
+   ÉTAT + PERSISTANCE
+   ============================================================ */
+const DEFSTATE = () => ({
+  xp:0, comp:Object.fromEntries(COMPETENCES.map(c=>[c.id,0])),
+  chapsDone:{}, fluxSeen:[], quizPlayed:0, quizPerfect:0, examBest:0,
+  best:{match:null, chrono:0, whoami:0, calc:0}, gamesPlayed:0,
+  tutorQ:0, simUsed:false
+});
+let S = DEFSTATE();
+try{ const raw = localStorage.getItem("ecocircuit_v1"); if(raw){ S = Object.assign(DEFSTATE(), JSON.parse(raw)); S.comp = Object.assign(DEFSTATE().comp, S.comp); S.best = Object.assign(DEFSTATE().best, S.best);} }catch(e){}
+function save(){ try{ localStorage.setItem("ecocircuit_v1", JSON.stringify(S)); }catch(e){} refreshXP(); }
+
+const LEVELS = ["Débutant","Apprenti","Initié","Confirmé","Expert","Maître du circuit"];
+function lvlInfo(){ const n = Math.min(Math.floor(S.xp/150), LEVELS.length-1); return {n:n+1, nom:LEVELS[n], cur:S.xp-n*150, next:150, max:n===LEVELS.length-1}; }
+function refreshXP(){
+  const L = lvlInfo();
+  document.getElementById("xp-level").textContent = "Niveau "+L.n+" — "+L.nom;
+  document.getElementById("xp-fill").style.width = (L.max?100:Math.round(L.cur/L.next*100))+"%";
+  document.getElementById("xp-txt").textContent = S.xp+" XP"+(L.max?" (max)":" • "+(L.next-L.cur)+" XP avant le niveau "+(L.n+1));
+}
+function addXP(n){ S.xp += n; save(); }
+function addComp(id, d){ if(!(id in S.comp)) return; S.comp[id] = Math.max(0, Math.min(100, Math.round(S.comp[id]+d))); save(); }
+
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById("toast"); t.innerHTML = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ===== Navigation ===== */
+document.querySelectorAll(".navbtn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".navbtn").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+b.dataset.view).classList.add("active");
+  if(b.dataset.view==="prog") renderProg();
+  if(b.dataset.view==="quiz") renderQuizHome();
+  if(b.dataset.view==="jeux") renderGameHome();
+  if(b.dataset.view==="cours") renderChapList();
+}));
+</script>
+<script>
+"use strict";
+/* ============================================================
+   SCHÉMA INTERACTIF
+   ============================================================ */
+(function(){
+  const info = document.getElementById("flux-info");
+  function show(t, d, seenKey, comp){
+    info.innerHTML = "<h3>"+esc(t)+"</h3><p style='line-height:1.65;white-space:pre-wrap'>"+esc(d)+"</p>";
+    if(seenKey && !S.fluxSeen.includes(seenKey)){
+      S.fluxSeen.push(seenKey); addComp(comp||"circuit", 5); addComp("circuit", 3); addXP(3);
+      toast("🔍 Élément découvert ! +3 XP — "+S.fluxSeen.length+"/17 éléments explorés");
+    }
+    save();
+  }
+  document.querySelectorAll(".flux").forEach(g=>g.addEventListener("click",()=>{
+    const f = FLUX_DATA[g.dataset.f]; if(f) show(f.t, f.d, "f_"+g.dataset.f, f.c);
+  }));
+  document.querySelectorAll(".agent-node").forEach(g=>g.addEventListener("click",()=>{
+    const a = AGENT_DATA[g.dataset.a]; if(a) show(a.t, a.d, "a_"+g.dataset.a, a.c||"agents");
+  }));
+  document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll("[data-filter]").forEach(x=>{x.classList.toggle("btn-p",x===b);x.classList.toggle("btn-ghost",x!==b);});
+    const f = b.dataset.filter;
+    document.querySelectorAll(".flux").forEach(g=>{
+      g.classList.toggle("dimmed", f!=="all" && g.dataset.t!==f);
+    });
+  }));
+  let animOn = false;
+  document.getElementById("btn-anim").addEventListener("click",function(){
+    animOn = !animOn;
+    const layer = document.getElementById("anim-layer");
+    layer.innerHTML = "";
+    this.textContent = animOn ? "⏸ Arrêter l'animation" : "▶ Animer la monnaie";
+    if(animOn){
+      document.querySelectorAll(".flux[data-t='mon']").forEach((g,i)=>{
+        const d = g.querySelector("path.main").getAttribute("d");
+        const col = g.querySelector("path.main").getAttribute("stroke");
+        for(let j=0;j<2;j++){
+          const c = document.createElementNS("http://www.w3.org/2000/svg","circle");
+          c.setAttribute("r","6"); c.setAttribute("fill",col); c.setAttribute("class","moving-dot"); c.setAttribute("opacity","0.9");
+          const am = document.createElementNS("http://www.w3.org/2000/svg","animateMotion");
+          am.setAttribute("dur",(3.5+i*0.3)+"s"); am.setAttribute("repeatCount","indefinite");
+          am.setAttribute("begin",(j*1.75)+"s"); am.setAttribute("path",d);
+          c.appendChild(am); layer.appendChild(c);
+        }
+      });
+      toast("💶 La monnaie circule : chaque point est un paiement entre agents.");
+    }
+  });
+})();
+
+/* ============================================================
+   COURS
+   ============================================================ */
+function renderChapList(){
+  const el = document.getElementById("chap-list");
+  el.innerHTML = CHAPTERS.map((ch,i)=>{
+    const done = !!S.chapsDone[ch.id];
+    return "<div class='chap-card' onclick='openChap("+i+")'>"+
+      "<span class='tag "+(done?"tag-g":"tag-b")+"'>"+(done?"✔ Validé":"À étudier")+"</span>"+
+      "<h3>"+ch.ico+" "+esc(ch.titre)+"</h3><p>"+esc(ch.desc)+"</p>"+
+      "<div class='cprog'><i style='width:"+(done?100:0)+"%'></i></div></div>";
+  }).join("");
+  document.getElementById("chap-content").style.display = "none";
+  el.style.display = "grid";
+}
+function openChap(i){
+  const ch = CHAPTERS[i];
+  const done = !!S.chapsDone[ch.id];
+  const cc = document.getElementById("chap-content");
+  document.getElementById("chap-list").style.display = "none";
+  cc.style.display = "block";
+  cc.innerHTML = "<button class='btn btn-ghost' onclick='renderChapList()'>← Tous les chapitres</button>"+
+    "<div class='lesson'>"+ch.html+"</div>"+
+    "<div class='section-check'>"+(done
+      ? "✅ <b>Chapitre validé.</b>&nbsp;Consolidez avec le quiz correspondant."
+      : "<button class='btn btn-g' onclick='validateChap("+i+")'>✔ J'ai compris ce chapitre</button><span>Valide le chapitre et fait progresser les compétences associées.</span>")+
+    "</div>"+
+    "<div class='chap-nav'>"+
+    (i>0?"<button class='btn btn-o' onclick='openChap("+(i-1)+")'>← "+esc(CHAPTERS[i-1].titre.split("—")[0])+"</button>":"<span></span>")+
+    (i<CHAPTERS.length-1?"<button class='btn btn-o' onclick='openChap("+(i+1)+")'>"+esc(CHAPTERS[i+1].titre.split("—")[0])+" →</button>":"")+
+    "</div>";
+  window.scrollTo({top:0});
+}
+function validateChap(i){
+  const ch = CHAPTERS[i];
+  if(!S.chapsDone[ch.id]){
+    S.chapsDone[ch.id] = true;
+    ch.comp.forEach(c=>addComp(c, 18));
+    addXP(25); save();
+    toast("📚 Chapitre validé ! +25 XP. Enchaînez avec le quiz correspondant.");
+  }
+  openChap(i);
+}
+
+/* ============================================================
+   SIMULATEUR
+   ============================================================ */
+const SCENARIOS = {
+  base:{c:.80,t:.25,m:.15,i:180,g:220,x:150,msg:"Situation de référence d'une économie moyennement ouverte."},
+  relance:{c:.80,t:.25,m:.15,i:180,g:320,x:150,msg:"🚀 G passe de 220 à 320 Md€ : observez l'effet amplifié sur Y grâce au multiplicateur... et le déficit public qui se creuse."},
+  austerite:{c:.78,t:.30,m:.15,i:160,g:150,x:150,msg:"✂️ Baisse de G et hausse des prélèvements : le solde public s'améliore mais Y chute — le multiplicateur joue à l'envers."},
+  ouverture:{c:.80,t:.25,m:.35,i:180,g:220,x:200,msg:"🌍 m = 0,35 : dans une économie très ouverte, le multiplicateur s'effondre — toute relance fuit en importations (leçon de 1981)."},
+  confiance:{c:.60,t:.25,m:.15,i:100,g:220,x:150,msg:"📉 Les ménages inquiets épargnent (c = 0,60) et les entreprises reportent leurs investissements : la demande s'assèche."}
+};
+function fmt(n){ return n.toLocaleString("fr-FR",{maximumFractionDigits:0}); }
+let compOnceFlags = {};
+function addCompOnce(flag){
+  if(compOnceFlags[flag]) return;
+  compOnceFlags[flag] = true;
+  addComp("multi", 4); addComp("equilibre", 2); addXP(2);
+}
+function simCompute(){
+  const c = +document.getElementById("sC").value, t = +document.getElementById("sT").value,
+        m = +document.getElementById("sM").value, I = +document.getElementById("sI").value,
+        G = +document.getElementById("sG").value, X = +document.getElementById("sX").value;
+  document.getElementById("v-c").textContent = c.toFixed(2);
+  document.getElementById("v-t").textContent = t.toFixed(2);
+  document.getElementById("v-m").textContent = m.toFixed(2);
+  document.getElementById("v-i").textContent = I;
+  document.getElementById("v-g").textContent = G;
+  document.getElementById("v-x").textContent = X;
+  const denom = 1 - c*(1-t) + m;
+  const k = 1/denom;
+  const Y = (I+G+X)/denom;
+  const T = t*Y, C = c*(1-t)*Y, Sv = (1-c)*(1-t)*Y, M = m*Y;
+  document.getElementById("o-y").textContent = fmt(Y);
+  document.getElementById("o-k").textContent = k.toFixed(2);
+  document.getElementById("o-cc").textContent = fmt(C);
+  document.getElementById("o-s").textContent = fmt(Sv);
+  document.getElementById("o-tt").textContent = fmt(T);
+  document.getElementById("o-mm").textContent = fmt(M);
+  const bud = T-G, ext = X-M;
+  const oB = document.getElementById("o-bud"); oB.textContent = (bud>=0?"+":"")+fmt(bud); oB.style.color = bud>=0 ? "#0ca678":"#e03131";
+  const oE = document.getElementById("o-ext"); oE.textContent = (ext>=0?"+":"")+fmt(ext); oE.style.color = ext>=0 ? "#0ca678":"#e03131";
+  document.getElementById("fuites-check").innerHTML =
+    "Fuites&nbsp;&nbsp;&nbsp;&nbsp; : S + T + M = "+fmt(Sv)+" + "+fmt(T)+" + "+fmt(M)+" = <b>"+fmt(Sv+T+M)+"</b><br>"+
+    "Injections : I + G + X = "+fmt(I)+" + "+fmt(G)+" + "+fmt(X)+" = <b>"+fmt(I+G+X)+"</b><br>"+
+    "<span style='color:#0ca678'>✔ Le circuit est bouclé : à l'équilibre, fuites = injections.</span>";
+  const lesson = document.getElementById("sim-lesson");
+  let txt;
+  if(k>=3) txt = "<b>🔎 Lecture</b>k = "+k.toFixed(2)+" : multiplicateur puissant. Les fuites (épargne, impôts, importations) sont faibles : chaque euro injecté génère "+k.toFixed(1)+" € de revenu total.";
+  else if(k>=2) txt = "<b>🔎 Lecture</b>k = "+k.toFixed(2)+" : effet d'entraînement correct. Une hausse de G de 10 Md€ élèverait Y d'environ "+fmt(10*k)+" Md€.";
+  else txt = "<b>🔎 Lecture</b>k = "+k.toFixed(2)+" : multiplicateur faible — les fuites absorbent l'essentiel de chaque vague de dépense. Une relance serait peu efficace ici.";
+  lesson.innerHTML = txt;
+  drawSim(C, I, G, X, M, Y);
+  if(!S.simUsed){ S.simUsed = true; save(); }
+  addCompOnce("multi_sim");
+}
+function drawSim(C,I,G,X,M,Y){
+  const cv = document.getElementById("sim-canvas");
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  const items = [["C",C,"#3b5bdb"],["I",I,"#0ca678"],["G",G,"#e8590c"],["X",X,"#7048e8"],["M (−)",M,"#c2255c"],["Y",Y,"#f59f00"]];
+  const max = Math.max(...items.map(x=>x[1]), 1);
+  const bw = W/items.length*0.55, gap = W/items.length;
+  ctx.font = "13px Segoe UI"; ctx.textAlign = "center";
+  items.forEach((it,idx)=>{
+    const h = (it[1]/max)*(H-56);
+    const x = gap*idx + (gap-bw)/2, y = H-28-h;
+    ctx.fillStyle = it[2];
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x, y, bw, h, 6); else ctx.rect(x, y, bw, h);
+    ctx.fill();
+    ctx.fillStyle = "#1e2433"; ctx.fillText(it[0], x+bw/2, H-10);
+    ctx.fillStyle = "#67718a"; ctx.fillText(fmt(it[1]), x+bw/2, y-6);
+  });
+}
+["sC","sT","sM","sI","sG","sX"].forEach(id=>document.getElementById(id).addEventListener("input", simCompute));
+document.querySelectorAll("[data-sc]").forEach(b=>b.addEventListener("click",()=>{
+  const sc = SCENARIOS[b.dataset.sc];
+  document.getElementById("sC").value = sc.c; document.getElementById("sT").value = sc.t;
+  document.getElementById("sM").value = sc.m; document.getElementById("sI").value = sc.i;
+  document.getElementById("sG").value = sc.g; document.getElementById("sX").value = sc.x;
+  simCompute(); toast(sc.msg); addComp("pol", 3);
+}));
+
+/* ============================================================
+   QUIZ
+   ============================================================ */
+let QZ = null;
+function renderQuizHome(){
+  const home = document.getElementById("quiz-home");
+  document.getElementById("quiz-play").style.display = "none";
+  home.style.display = "grid";
+  let html = CHAPTERS.map((ch,i)=>{
+    const n = QUIZ.filter(q=>q.ch===ch.id).length;
+    return "<div class='qmode' onclick='startQuiz(\""+ch.id+"\")'><span class='tag tag-b'>"+n+" questions</span><h3>"+ch.ico+" "+esc(ch.titre.split("— ")[1]||ch.titre)+"</h3><p>Quiz du chapitre "+(i+1)+", corrections détaillées.</p></div>";
+  }).join("");
+  html += "<div class='qmode' onclick='startQuiz(\"mix\")'><span class='tag tag-v'>20 questions</span><h3>🎲 Quiz mixte</h3><p>20 questions tirées au hasard dans tous les chapitres.</p></div>";
+  html += "<div class='qmode' onclick='startQuiz(\"exam\")'><span class='tag tag-o'>Examen blanc</span><h3>🎓 Examen blanc</h3><p>20 questions, toutes notions confondues. Record : "+(S.examBest||0)+" %.</p></div>";
+  home.innerHTML = html;
+}
+function startQuiz(mode){
+  let pool, titre;
+  if(mode==="mix"){ pool = shuffle(QUIZ).slice(0,20); titre = "🎲 Quiz mixte"; }
+  else if(mode==="exam"){ pool = shuffle(QUIZ).slice(0,20); titre = "🎓 Examen blanc"; }
+  else { const ch = CHAPTERS.find(c=>c.id===mode); pool = shuffle(QUIZ.filter(q=>q.ch===mode)); titre = ch.ico+" "+ch.titre; }
+  QZ = {pool, i:0, ok:0, mode, titre};
+  document.getElementById("quiz-home").style.display = "none";
+  const play = document.getElementById("quiz-play");
+  play.style.display = "block";
+  quizQuestion();
+}
+function quizQuestion(){
+  const play = document.getElementById("quiz-play");
+  const q = QZ.pool[QZ.i];
+  const opts = shuffle(q.o.map((o,idx)=>({o, good:idx===q.a})));
+  play.innerHTML = "<div class='qbar'><span>"+esc(QZ.titre)+"</span><div class='qprogress'><i style='width:"+(QZ.i/QZ.pool.length*100)+"%'></i></div><span>"+(QZ.i+1)+" / "+QZ.pool.length+"</span></div>"+
+    "<div class='qquestion'>"+esc(q.q)+"</div>"+
+    opts.map((op,idx)=>"<button class='qopt' data-g='"+(op.good?1:0)+"' onclick='quizAnswer(this)'>"+String.fromCharCode(65+idx)+". "+esc(op.o)+"</button>").join("")+
+    "<div class='qexp' id='qexp'></div>"+
+    "<div style='text-align:right;margin-top:14px'><button class='btn btn-p' id='qnext' style='display:none' onclick='quizNext()'>"+(QZ.i+1<QZ.pool.length?"Question suivante →":"Voir le résultat 🏁")+"</button></div>";
+}
+function quizAnswer(btn){
+  const q = QZ.pool[QZ.i];
+  const good = btn.dataset.g==="1";
+  document.querySelectorAll(".qopt").forEach(b=>{
+    b.disabled = true;
+    if(b.dataset.g==="1") b.classList.add("correct");
+  });
+  if(!good) btn.classList.add("wrong");
+  const exp = document.getElementById("qexp");
+  exp.className = "qexp "+(good?"ok":"ko");
+  exp.style.display = "block";
+  exp.innerHTML = (good?"<b>✅ Exact !</b> ":"<b>❌ Pas tout à fait.</b> ")+esc(q.e);
+  if(good){ QZ.ok++; addComp(q.c, 4); addXP(5); } else { addComp(q.c, -2); }
+  document.getElementById("qnext").style.display = "inline-flex";
+}
+function quizNext(){
+  QZ.i++;
+  if(QZ.i < QZ.pool.length){ quizQuestion(); return; }
+  const pct = Math.round(QZ.ok/QZ.pool.length*100);
+  S.quizPlayed++; addXP(20);
+  if(pct===100){ S.quizPerfect++; addXP(20); }
+  if(QZ.mode==="exam" && pct > (S.examBest||0)) S.examBest = pct;
+  save();
+  let msg, emo;
+  if(pct>=90){ emo = "🏆"; msg = "Excellent ! Vous maîtrisez cette partie du circuit."; }
+  else if(pct>=70){ emo = "👍"; msg = "Bon niveau — relisez les corrections des questions ratées."; }
+  else if(pct>=50){ emo = "📖"; msg = "Les bases sont là. Relisez le chapitre correspondant puis retentez."; }
+  else { emo = "💪"; msg = "Courage ! Reprenez le cours et le schéma interactif avant de recommencer."; }
+  document.getElementById("quiz-play").innerHTML = "<div class='qresult'><div style='font-size:3rem'>"+emo+"</div>"+
+    "<div class='score' style='color:"+(pct>=70?"var(--accent)":pct>=50?"var(--gold)":"var(--danger)")+"'>"+QZ.ok+" / "+QZ.pool.length+"</div>"+
+    "<div class='msg'>"+pct+" % de réussite — "+msg+"</div>"+
+    "<button class='btn btn-p' onclick='startQuiz(\""+QZ.mode+"\")'>🔄 Recommencer</button> "+
+    "<button class='btn btn-ghost' onclick='renderQuizHome()'>← Autres quiz</button></div>";
+}
+
+/* ============================================================
+   JEUX
+   ============================================================ */
+let GM = null;
+function renderGameHome(){
+  document.getElementById("game-play").style.display = "none";
+  const el = document.getElementById("game-home");
+  el.style.display = "grid";
+  el.innerHTML =
+   "<div class='game-card' onclick='gMatchStart()'><div class='gico'>🧩</div><h3>Paires du circuit</h3><p>Associez chaque notion à sa définition, le plus vite possible.</p><div class='best'>"+(S.best.match?("Record : "+S.best.match+" s"):"Aucun record")+"</div></div>"+
+   "<div class='game-card' onclick='gChronoStart()'><div class='gico'>⏱️</div><h3>Chrono-Défis</h3><p>60 secondes pour reconnaître un maximum de notions.</p><div class='best'>"+(S.best.chrono?("Record : "+S.best.chrono+" pts"):"Aucun record")+"</div></div>"+
+   "<div class='game-card' onclick='gWhoStart()'><div class='gico'>🕵️</div><h3>Qui suis-je ?</h3><p>Devinez la notion avec le moins d'indices possible.</p><div class='best'>"+(S.best.whoami?("Record : "+S.best.whoami+" pts"):"Aucun record")+"</div></div>"+
+   "<div class='game-card' onclick='gCalcStart()'><div class='gico'>🧮</div><h3>Atelier calculs</h3><p>VA, revenu disponible, multiplicateur, exportations... à vos calculettes !</p><div class='best'>"+(S.best.calc?("Record : "+S.best.calc+" / 8"):"Aucun record")+"</div></div>";
+}
+function gameEnd(html){
+  S.gamesPlayed++; save();
+  document.getElementById("game-play").innerHTML = "<div class='qresult'>"+html+
+   "<div style='margin-top:18px'><button class='btn btn-ghost' onclick='renderGameHome()'>← Tous les jeux</button></div></div>";
+}
+
+/* --- Jeu 1 : paires --- */
+function gMatchStart(){
+  const pairs = shuffle(TERMS).slice(0,8);
+  GM = {pairs, sel:null, found:0, err:0, t0:Date.now(), timer:null};
+  document.getElementById("game-home").style.display = "none";
+  const p = document.getElementById("game-play");
+  p.style.display = "block";
+  const left = shuffle(pairs.map((x,i)=>({txt:x.t, id:i})));
+  const right = shuffle(pairs.map((x,i)=>({txt:x.d, id:i})));
+  p.innerHTML = "<div class='qbar'><span>🧩 Paires du circuit — associez notion et définition</span><span id='gm-time' class='bignum' style='font-size:1.2rem'>0 s</span></div>"+
+    "<div class='match-cols'><div>"+left.map(x=>"<button class='match-item' data-id='"+x.id+"' data-side='L' onclick='gMatchPick(this)'><b>"+esc(x.txt)+"</b></button>").join("")+"</div>"+
+    "<div>"+right.map(x=>"<button class='match-item' data-id='"+x.id+"' data-side='R' onclick='gMatchPick(this)'>"+esc(x.txt)+"</button>").join("")+"</div></div>";
+  GM.timer = setInterval(()=>{ const s = Math.floor((Date.now()-GM.t0)/1000); const e = document.getElementById("gm-time"); if(e) e.textContent = s+" s"; else clearInterval(GM.timer); },500);
+}
+function gMatchPick(btn){
+  if(btn.classList.contains("done")) return;
+  if(GM.sel === btn){ btn.classList.remove("sel"); GM.sel = null; return; }
+  if(!GM.sel || GM.sel.dataset.side === btn.dataset.side){
+    if(GM.sel) GM.sel.classList.remove("sel");
+    GM.sel = btn; btn.classList.add("sel"); return;
+  }
+  const a = GM.sel, b = btn;
+  a.classList.remove("sel"); GM.sel = null;
+  if(a.dataset.id === b.dataset.id){
+    a.classList.add("done"); b.classList.add("done");
+    GM.found++;
+    const c = GM.pairs[+a.dataset.id].c; addComp(c, 3);
+    if(GM.found===8){
+      clearInterval(GM.timer);
+      const secs = Math.floor((Date.now()-GM.t0)/1000);
+      const rec = !S.best.match || secs < S.best.match;
+      if(rec) S.best.match = secs;
+      addXP(15); save();
+      setTimeout(()=>gameEnd("<div style='font-size:3rem'>🧩</div><div class='score' style='color:var(--accent)'>"+secs+" s</div><div class='msg'>"+GM.err+" erreur(s). "+(rec?"🏆 Nouveau record !":"Record : "+S.best.match+" s")+" +15 XP</div><button class='btn btn-p' onclick='gMatchStart()'>🔄 Rejouer</button>"),450);
+    }
+  } else {
+    GM.err++;
+    a.classList.add("err"); b.classList.add("err");
+    setTimeout(()=>{a.classList.remove("err"); b.classList.remove("err");},350);
+  }
+}
+
+/* --- Jeu 2 : chrono --- */
+function gChronoStart(){
+  GM = {score:0, left:60, timer:null, cur:null};
+  document.getElementById("game-home").style.display = "none";
+  const p = document.getElementById("game-play");
+  p.style.display = "block";
+  p.innerHTML = "<div class='qbar'><span>⏱️ Chrono-Défis — quelle notion correspond à cette définition ?</span><span class='bignum' style='font-size:1.2rem'><span id='gc-score'>0</span> pts</span></div>"+
+    "<div class='timerbar'><i id='gc-bar' style='width:100%'></i></div>"+
+    "<div id='gc-zone'></div>";
+  GM.timer = setInterval(()=>{
+    GM.left--;
+    const bar = document.getElementById("gc-bar");
+    if(!bar){ clearInterval(GM.timer); return; }
+    bar.style.width = (GM.left/60*100)+"%";
+    if(GM.left<=0){
+      clearInterval(GM.timer);
+      const rec = GM.score > (S.best.chrono||0);
+      if(rec) S.best.chrono = GM.score;
+      addXP(Math.min(GM.score,25)); save();
+      gameEnd("<div style='font-size:3rem'>⏱️</div><div class='score' style='color:var(--primary)'>"+GM.score+" pts</div><div class='msg'>"+(rec?"🏆 Nouveau record !":"Record : "+S.best.chrono+" pts")+"</div><button class='btn btn-p' onclick='gChronoStart()'>🔄 Rejouer</button>");
+    }
+  },1000);
+  gChronoNext();
+}
+function gChronoNext(){
+  const t = TERMS[Math.floor(Math.random()*TERMS.length)];
+  GM.cur = t;
+  const distract = shuffle(TERMS.filter(x=>x.t!==t.t)).slice(0,3).map(x=>x.t);
+  const opts = shuffle([t.t].concat(distract));
+  document.getElementById("gc-zone").innerHTML = "<div class='clue-box'>« "+esc(t.d)+" »</div>"+
+    opts.map(o=>"<button class='match-item' onclick='gChronoPick(this,\""+esc(o)+"\")'>"+esc(o)+"</button>").join("");
+}
+function gChronoPick(btn, val){
+  const el = document.createElement("textarea"); el.innerHTML = val; val = el.value;
+  if(val === GM.cur.t){ GM.score++; addComp(GM.cur.c, 2); document.getElementById("gc-score").textContent = GM.score; gChronoNext(); }
+  else { btn.classList.add("err"); GM.score = Math.max(0, GM.score-1); document.getElementById("gc-score").textContent = GM.score; setTimeout(()=>btn.classList.remove("err"),350); }
+}
+
+/* --- Jeu 3 : qui suis-je --- */
+function gWhoStart(){
+  GM = {rounds:shuffle(WHOAMI).slice(0,6), i:0, pts:0, clue:1};
+  document.getElementById("game-home").style.display = "none";
+  document.getElementById("game-play").style.display = "block";
+  gWhoRound();
+}
+function gWhoRound(){
+  const r = GM.rounds[GM.i];
+  GM.clue = 1;
+  const choices = shuffle([r.a].concat(shuffle(WHOAMI_CHOICES.filter(x=>x!==r.a)).slice(0,4)));
+  document.getElementById("game-play").innerHTML =
+    "<div class='qbar'><span>🕵️ Qui suis-je ? — énigme "+(GM.i+1)+" / 6</span><span class='bignum' style='font-size:1.2rem'>"+GM.pts+" pts</span></div>"+
+    "<div id='gw-clues'><div class='clue-box'>1️⃣ "+esc(r.c[0])+"</div></div>"+
+    "<button class='btn btn-o' id='gw-more' onclick='gWhoClue()'>💡 Indice suivant (−1 pt)</button>"+
+    "<div class='agent-choice'>"+choices.map(c=>"<button class='btn btn-ghost' onclick='gWhoPick(this,\""+esc(c)+"\")'>"+esc(c)+"</button>").join("")+"</div>";
+}
+function gWhoClue(){
+  const r = GM.rounds[GM.i];
+  if(GM.clue < r.c.length){
+    GM.clue++;
+    document.getElementById("gw-clues").innerHTML += "<div class='clue-box'>"+["1️⃣","2️⃣","3️⃣"][GM.clue-1]+" "+esc(r.c[GM.clue-1])+"</div>";
+    if(GM.clue===r.c.length) document.getElementById("gw-more").style.display = "none";
+  }
+}
+function gWhoPick(btn, val){
+  const el = document.createElement("textarea"); el.innerHTML = val; val = el.value;
+  const r = GM.rounds[GM.i];
+  if(val === r.a){
+    const gain = Math.max(1, 4 - GM.clue + 1);
+    GM.pts += gain;
+    addComp("agents", 2); addComp("circuit", 1);
+    toast("✅ C'était bien : "+r.a+" (+"+gain+" pts)");
+  } else {
+    toast("❌ Non, c'était : "+r.a);
+  }
+  GM.i++;
+  if(GM.i < GM.rounds.length) gWhoRound();
+  else {
+    const rec = GM.pts > (S.best.whoami||0);
+    if(rec) S.best.whoami = GM.pts;
+    addXP(Math.min(GM.pts,20)); save();
+    gameEnd("<div style='font-size:3rem'>🕵️</div><div class='score' style='color:var(--violet)'>"+GM.pts+" pts</div><div class='msg'>"+(rec?"🏆 Nouveau record !":"Record : "+S.best.whoami+" pts")+"</div><button class='btn btn-p' onclick='gWhoStart()'>🔄 Rejouer</button>");
+  }
+}
+
+/* --- Jeu 4 : calculs --- */
+function rnd(a,b,step){ step = step||1; return a + step*Math.floor(Math.random()*((b-a)/step+1)); }
+function gCalcGen(){
+  const type = rnd(0,4);
+  if(type===0){ const p = rnd(150,900,10), ci = rnd(40, p-60, 10);
+    return {q:"Une entreprise produit pour "+fmt(p)+" k€ et achète "+fmt(ci)+" k€ de consommations intermédiaires. Sa valeur ajoutée (en k€) ?", a:p-ci, u:"k€", e:"VA = production − CI = "+fmt(p)+" − "+fmt(ci)+" = "+fmt(p-ci)+" k€", c:"pib"}; }
+  if(type===1){ const rp = rnd(1800,4200,100), pr = rnd(300,900,50), ps = rnd(100,600,50);
+    return {q:"Revenus primaires : "+fmt(rp)+" €. Prélèvements : "+fmt(pr)+" €. Prestations reçues : "+fmt(ps)+" €. Revenu disponible ?", a:rp-pr+ps, u:"€", e:"RD = "+fmt(rp)+" − "+fmt(pr)+" + "+fmt(ps)+" = "+fmt(rp-pr+ps)+" €", c:"redis"}; }
+  if(type===2){ const cs = [[0.5,2],[0.6,2.5],[0.75,4],[0.8,5],[0.9,10]][rnd(0,4)];
+    return {q:"Économie fermée sans État, propension à consommer c = "+cs[0]+". Que vaut le multiplicateur k = 1/(1−c) ?", a:cs[1], u:"", e:"k = 1/(1−"+cs[0]+") = "+cs[1], c:"multi"}; }
+  if(type===3){ const k = rnd(2,5), dg = rnd(20,120,10);
+    return {q:"Le multiplicateur vaut k = "+k+" et l'État injecte "+fmt(dg)+" Md€ de dépenses publiques supplémentaires. De combien augmente le revenu national (Md€) ?", a:k*dg, u:"Md€", e:"ΔY = k × ΔG = "+k+" × "+fmt(dg)+" = "+fmt(k*dg)+" Md€", c:"multi"}; }
+  const pib = rnd(2000,2900,50), m = rnd(500,900,50), c = rnd(1000,1400,50), i = rnd(400,700,50), g = rnd(400,700,50);
+  const x = pib+m-c-i-g;
+  if(x<=0) return gCalcGen();
+  return {q:"PIB = "+fmt(pib)+", M = "+fmt(m)+", C = "+fmt(c)+", I = "+fmt(i)+", G = "+fmt(g)+" (Md€, stocks nuls). Que valent les exportations X ?", a:x, u:"Md€", e:"X = (PIB + M) − C − I − G = "+fmt(pib+m)+" − "+fmt(c+i+g)+" = "+fmt(x)+" Md€", c:"equilibre"};
+}
+function gCalcStart(){
+  GM = {i:0, ok:0, cur:null};
+  document.getElementById("game-home").style.display = "none";
+  document.getElementById("game-play").style.display = "block";
+  gCalcRound();
+}
+function gCalcRound(){
+  GM.cur = gCalcGen();
+  document.getElementById("game-play").innerHTML =
+    "<div class='qbar'><span>🧮 Atelier calculs — exercice "+(GM.i+1)+" / 8</span><span class='bignum' style='font-size:1.2rem'>"+GM.ok+" ✔</span></div>"+
+    "<div class='qquestion'>"+GM.cur.q+"</div>"+
+    "<div style='display:flex;gap:10px;align-items:center;flex-wrap:wrap'>"+
+    "<input type='number' step='any' class='gap-input' id='gcalc-in' placeholder='?'> <b>"+GM.cur.u+"</b> "+
+    "<button class='btn btn-p' onclick='gCalcCheck()'>Vérifier</button></div>"+
+    "<div class='qexp' id='gcalc-exp'></div>"+
+    "<div style='text-align:right;margin-top:14px'><button class='btn btn-p' id='gcalc-next' style='display:none' onclick='gCalcNext()'>"+(GM.i<7?"Exercice suivant →":"Résultat 🏁")+"</button></div>";
+  const inp = document.getElementById("gcalc-in");
+  inp.focus();
+  inp.addEventListener("keydown",function(e){ if(e.key==="Enter") gCalcCheck(); });
+}
+function gCalcCheck(){
+  const inp = document.getElementById("gcalc-in");
+  if(inp.disabled) return;
+  const v = parseFloat(String(inp.value).replace(",","."));
+  const good = Math.abs(v - GM.cur.a) < 0.01;
+  inp.disabled = true; inp.classList.add(good?"ok":"ko");
+  const exp = document.getElementById("gcalc-exp");
+  exp.className = "qexp "+(good?"ok":"ko"); exp.style.display = "block";
+  exp.innerHTML = (good?"<b>✅ Exact !</b> ":"<b>❌ Raté.</b> ")+GM.cur.e;
+  if(good){ GM.ok++; addComp(GM.cur.c, 4); addXP(4); }
+  else addComp(GM.cur.c, -1);
+  document.getElementById("gcalc-next").style.display = "inline-flex";
+}
+function gCalcNext(){
+  GM.i++;
+  if(GM.i<8){ gCalcRound(); return; }
+  const rec = GM.ok > (S.best.calc||0);
+  if(rec) S.best.calc = GM.ok;
+  addXP(10); save();
+  gameEnd("<div style='font-size:3rem'>🧮</div><div class='score' style='color:var(--warn)'>"+GM.ok+" / 8</div><div class='msg'>"+(rec?"🏆 Nouveau record !":"Record : "+(S.best.calc||0)+" / 8")+"</div><button class='btn btn-p' onclick='gCalcStart()'>🔄 Rejouer</button>");
+}
+
+/* ============================================================
+   TUTEUR
+   ============================================================ */
+const CHIP_SETS = [
+["C'est quoi la valeur ajoutée ?","Différence flux réel / flux monétaire","Comment calculer le PIB ?"],
+["Explique le multiplicateur","Injections et fuites ?","C'est quoi le revenu disponible ?"],
+["Rôle des banques ?","Limites du PIB","Politique de relance"],
+["Équilibre emplois-ressources","Stock ou flux ?","Conseils pour réviser"]
+];
+let chipIdx = 0;
+function norm(s){ return s.toLowerCase().normalize("NFD").replace(new RegExp("[\\u0300-\\u036f]","g"),"").replace(/[^a-z0-9\s'/()-]/g," "); }
+function botAnswer(input){
+  const n = " "+norm(input)+" ";
+  let best = null, bestScore = 0;
+  KB.forEach(function(entry){
+    let sc = 0;
+    entry.k.forEach(function(key){ if(n.includes(key)) sc += key.length; });
+    if(sc > bestScore){ bestScore = sc; best = entry; }
+  });
+  if(best) return "<b>"+esc(best.t)+"</b>\n"+esc(best.a);
+  return "<b>🤔 Je n'ai pas trouvé cette notion.</b>\nJe connais tout le cours sur le circuit économique. Essaie avec des mots-clés comme : agents économiques, flux, valeur ajoutée, PIB, épargne, investissement, injections, fuites, multiplicateur, relance, redistribution, exportations...\nOu clique sur une suggestion ci-dessous !";
+}
+function pushMsg(txt, who){
+  const box = document.getElementById("chatbox");
+  const d = document.createElement("div");
+  d.className = "msg "+who;
+  if(who==="bot") d.innerHTML = txt; else d.textContent = txt;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+function renderChips(){
+  const set = CHIP_SETS[chipIdx % CHIP_SETS.length]; chipIdx++;
+  document.getElementById("chat-chips").innerHTML = set.map(c=>"<button class='chip' onclick='askBot(\""+esc(c)+"\")'>"+esc(c)+"</button>").join("");
+}
+function askBot(txt){
+  const el = document.createElement("textarea"); el.innerHTML = txt; txt = el.value;
+  if(!txt.trim()) return;
+  pushMsg(txt, "user");
+  S.tutorQ++; save();
+  setTimeout(function(){
+    pushMsg(botAnswer(txt), "bot");
+    renderChips();
+  }, 350);
+}
+document.getElementById("chat-send").addEventListener("click",function(){
+  const inp = document.getElementById("chat-in");
+  askBot(inp.value); inp.value = "";
+});
+document.getElementById("chat-in").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){ askBot(e.target.value); e.target.value = ""; }
+});
+
+/* ============================================================
+   PROGRESSION
+   ============================================================ */
+const BADGES = [
+{i:"🌱",n:"Premier pas",d:"Gagner ses premiers XP",t:function(){return S.xp>0;}},
+{i:"🔍",n:"Explorateur",d:"Découvrir les 17 éléments du schéma",t:function(){return S.fluxSeen.length>=17;}},
+{i:"📖",n:"Lecteur",d:"Valider un chapitre",t:function(){return Object.keys(S.chapsDone).length>=1;}},
+{i:"🎓",n:"Bibliothécaire",d:"Valider les 6 chapitres",t:function(){return Object.keys(S.chapsDone).length>=6;}},
+{i:"✅",n:"Quizzeur",d:"Terminer un quiz",t:function(){return S.quizPlayed>=1;}},
+{i:"💯",n:"Sans faute",d:"Réussir un quiz à 100 %",t:function(){return S.quizPerfect>=1;}},
+{i:"🏛️",n:"Major de promo",d:"Examen blanc ≥ 80 %",t:function(){return S.examBest>=80;}},
+{i:"🎮",n:"Joueur",d:"Terminer un jeu",t:function(){return S.gamesPlayed>=1;}},
+{i:"⚡",n:"Éclair",d:"12 points ou plus au Chrono-Défis",t:function(){return S.best.chrono>=12;}},
+{i:"🎛️",n:"Ingénieur",d:"Utiliser le simulateur",t:function(){return S.simUsed;}},
+{i:"🤖",n:"Curieux",d:"Poser 10 questions au tuteur",t:function(){return S.tutorQ>=10;}},
+{i:"👑",n:"Maître du circuit",d:"Toutes les compétences ≥ 80 %",t:function(){return COMPETENCES.every(c=>S.comp[c.id]>=80);}}
+];
+function renderProg(){
+  const done = Object.keys(S.chapsDone).length;
+  const avg = Math.round(COMPETENCES.reduce((s,c)=>s+S.comp[c.id],0)/COMPETENCES.length);
+  document.getElementById("prog-stats").innerHTML = [
+    ["🏅", S.xp+" XP", lvlInfo().nom],
+    ["🎯", avg+" %", "maîtrise moyenne"],
+    ["📚", done+"/6", "chapitres validés"],
+    ["✅", S.quizPlayed, "quiz terminés"],
+    ["🎮", S.gamesPlayed, "parties jouées"],
+    ["🎓", (S.examBest||0)+" %", "record examen blanc"]
+  ].map(x=>"<div class='sim-stat'><div style='font-size:1.3rem'>"+x[0]+"</div><div class='v' style='font-size:1.15rem'>"+x[1]+"</div><div class='l'>"+x[2]+"</div></div>").join("");
+  document.getElementById("comp-list").innerHTML = COMPETENCES.map(c=>{
+    const v = S.comp[c.id];
+    const lab = v>=80?"Maîtrisé":v>=50?"En bonne voie":v>=20?"En cours":"À travailler";
+    return "<div class='comp-row'><div class='ct'><b>"+esc(c.nom)+"</b><span style='color:"+c.coul+"'>"+v+" % · "+lab+"</span></div><div class='comp-bar'><i style='width:"+v+"%;background:"+c.coul+"'></i></div></div>";
+  }).join("");
+  document.getElementById("chap-prog").innerHTML = CHAPTERS.map(ch=>{
+    const d = !!S.chapsDone[ch.id];
+    return "<div class='comp-row'><div class='ct'><b>"+ch.ico+" "+esc(ch.titre.split("—")[1]||ch.titre)+"</b><span style='color:"+(d?"var(--accent)":"var(--muted)")+"'>"+(d?"✔ validé":"à lire")+"</span></div><div class='comp-bar'><i style='width:"+(d?100:0)+"%;background:var(--accent)'></i></div></div>";
+  }).join("");
+  document.getElementById("badge-list").innerHTML = BADGES.map(b=>{
+    const ok = b.t();
+    return "<div class='badge"+(ok?"":" locked")+"'><div class='bi'>"+b.i+"</div><div class='bn'>"+b.n+"</div><div class='bd'>"+b.d+"</div></div>";
+  }).join("");
+}
+document.getElementById("btn-reset").addEventListener("click",function(){
+  if(confirm("Effacer toute la progression (XP, compétences, records) ?")){
+    S = DEFSTATE(); compOnceFlags = {}; save(); renderProg();
+    toast("♻️ Progression réinitialisée. Bonne reprise !");
+  }
+});
+
+/* ============================================================
+   INITIALISATION
+   ============================================================ */
+refreshXP();
+renderChapList();
+renderQuizHome();
+renderGameHome();
+simCompute();
+renderChips();
+pushMsg("<b>👋 Bonjour, je suis ÉcoBot !</b>\nDeux façons de travailler avec moi :\n📘 <b>Parcours guidé</b> — clique sur une notion ci-dessus : je t'explique pas à pas et je te pose des questions pour valider tes acquis.\n💬 <b>Question libre</b> — tape n'importe quelle question du cours ci-dessous.", "bot");
+</script>
+<script>
+"use strict";
+/* ============================================================
+   TUTEUR — MODE LEÇON GUIDÉE (explications pas à pas + validation)
+   Types d'étapes : {e:"explication"} | {q,o[],a,ko} | {open,keys[[]],model}
+   ============================================================ */
+const LESSONS = [
+{id:"agents", comp:"agents", ico:"👥", titre:"Les agents économiques", steps:[
+{e:"<b>👥 Leçon : les agents économiques</b>\nUn <b>agent économique</b> est un centre de décision autonome, défini par deux choses : sa <b>fonction principale</b> (ce qu'il fait) et ses <b>ressources principales</b> (ce qui le finance)."},
+{e:"Les 5 à connaître par cœur :\n🏠 Ménages → consommer (ressources : salaires, prestations)\n🏭 Entreprises → produire du marchand (ressource : les ventes)\n🏦 Banques → financer l'économie (intérêts, commissions)\n🏛️ APU → services non marchands + redistribution (prélèvements obligatoires)\n🌍 Reste du monde → échanges extérieurs"},
+{q:"Vérifions ! Quelle est la fonction principale des APU ?", o:["Produire des biens marchands","Produire des services non marchands et redistribuer","Financer l'économie"], a:1, ko:"Les APU (État, collectivités, Sécu) produisent l'école, la justice, la police — des services non marchands — et redistribuent les revenus. Ce sont les entreprises qui produisent le marchand."},
+{q:"Une infirmière d'un hôpital public travaille pour :", o:["Une entreprise","Une APU","Une ISBLSM"], a:1, ko:"L'hôpital public appartient aux administrations publiques : il fournit un service non marchand financé par les prélèvements."},
+{open:"À toi d'écrire : quelle est la ressource principale des entreprises ? (réponds en quelques mots)", keys:[["affaires","vente","chiffre"]], model:"Le chiffre d'affaires, c'est-à-dire le produit de leurs ventes."}
+]},
+{id:"flux", comp:"flux", ico:"🔁", titre:"Flux réels et monétaires", steps:[
+{e:"<b>🔁 Leçon : les flux</b>\nUn <b>flux</b> est un mouvement entre deux agents pendant une période.\n• Flux <b>RÉEL</b> = biens, services ou travail (la pizza livrée, l'heure de travail)\n• Flux <b>MONÉTAIRE</b> = la monnaie versée en échange (le paiement, le salaire)"},
+{e:"Règle d'or : presque chaque flux réel a une <b>contrepartie monétaire</b> de sens inverse. Exception : les <b>transferts</b> (prestations, subventions, dons), versés sans contrepartie directe."},
+{q:"Le versement d'un salaire est un flux :", o:["Réel","Monétaire"], a:1, ko:"Le salaire est de la monnaie qui circule : flux monétaire. Le flux réel correspondant, c'est le travail fourni."},
+{q:"Quelle est la contrepartie monétaire du flux réel de travail ?", o:["Le salaire","L'impôt","Le crédit"], a:0, ko:"Travail fourni (réel) ⇄ salaire versé (monétaire) : c'est la paire fondamentale du circuit."},
+{open:"Cite un exemple de flux monétaire SANS contrepartie directe :", keys:[["prestation","allocation","subvention","don","retraite","transfert","rsa","bourse","chomage"]], model:"Un transfert : prestation sociale (allocation familiale, retraite, RSA, chômage), subvention ou don."}
+]},
+{id:"circuit", comp:"circuit", ico:"🔄", titre:"Injections et fuites", steps:[
+{e:"<b>🔄 Leçon : injections et fuites</b>\nDans le circuit, du revenu <b>sort</b> et de la dépense <b>entre</b> :\n🚿 <b>FUITES</b> = Épargne S + Prélèvements T + Importations M\n💉 <b>INJECTIONS</b> = Investissement I + Dépenses publiques G + Exportations X"},
+{e:"À l'équilibre, le circuit est bouclé : <b>S + T + M = I + G + X</b>.\nSi les injections dominent → l'activité accélère. Si les fuites dominent → elle ralentit."},
+{q:"Parmi ces éléments, lequel est une FUITE ?", o:["L'investissement","L'épargne","Les exportations"], a:1, ko:"L'épargne est du revenu qui ne revient pas directement en dépense : c'est une fuite, avec T et M. I, G et X sont les injections."},
+{q:"Si les injections dépassent les fuites, l'activité économique :", o:["Ralentit","S'accélère"], a:1, ko:"Plus de demande entre dans le circuit qu'il n'en sort : la production est stimulée."},
+{open:"Complète : à l'équilibre du circuit, S + T + M = ...", keys:[["i g x","injection"]], model:"I + G + X (les injections)."}
+]},
+{id:"pib", comp:"pib", ico:"📊", titre:"Valeur ajoutée et PIB", steps:[
+{e:"<b>📊 Leçon : VA et PIB</b>\nUne entreprise n'a pas créé tout ce qu'elle vend : elle a acheté des <b>consommations intermédiaires</b> (CI) — farine, énergie, transport — détruites ou incorporées dans la production.\n<b>VA = Production − CI</b> : la richesse réellement créée."},
+{e:"Le <b>PIB</b> = somme des VA produites sur le territoire national. On additionne les VA (et pas les chiffres d'affaires) pour éviter les <b>doubles comptages</b>. Par la demande : PIB = C + I + G + (X − M)."},
+{q:"Valeur ajoutée = ", o:["CA + subventions","Production − consommations intermédiaires","Production − salaires"], a:1, ko:"On retire de la production ce qui a été acheté aux autres entreprises et détruit en produisant : les CI."},
+{q:"Pourquoi sommer les VA et non les chiffres d'affaires ?", o:["Pour éviter les doubles comptages","Parce que c'est plus rapide"], a:0, ko:"La farine serait comptée chez le meunier PUIS dans le pain du boulanger : chaque CI serait comptée plusieurs fois."},
+{open:"Calcule : un boulanger produit 200 000 € et achète 80 000 € de CI. Sa VA ? (tape le nombre)", keys:[["120"]], model:"VA = 200 000 − 80 000 = 120 000 €."}
+]},
+{id:"equilibre", comp:"equilibre", ico:"⚖️", titre:"Équilibre emplois-ressources", steps:[
+{e:"<b>⚖️ Leçon : emplois-ressources</b>\nTout produit disponible a une origine et une utilisation :\n<b>PIB + M = C + I + G + X (+ ΔStocks)</b>\nRessources = production nationale (PIB) + importations (M).\nEmplois = consommation, investissement, dépenses publiques, exportations, stocks."},
+{e:"⚠️ C'est une <b>identité comptable</b> : elle est TOUJOURS vérifiée, même en crise. Ne pas confondre avec l'équilibre budgétaire (T = G) ou extérieur (X = M), qui peuvent ne pas être atteints."},
+{q:"Dans l'équation, les RESSOURCES sont :", o:["PIB et M","C et I","X et S"], a:0, ko:"Les produits viennent soit de la production nationale (PIB), soit de l'étranger (M). Tout le reste, ce sont des emplois."},
+{q:"L'équilibre emplois-ressources est vérifié :", o:["Seulement en croissance","Toujours, par construction comptable"], a:1, ko:"Tout ce qui est disponible est forcément utilisé quelque part (au pire, stocké) : l'identité est toujours vraie."},
+{open:"Calcule : PIB = 2 000, M = 500, C = 1 000, I = 500, G = 600 (stocks nuls). X = ? (tape le nombre)", keys:[["400"]], model:"X = (2 000 + 500) − 1 000 − 500 − 600 = 400."}
+]},
+{id:"redis", comp:"redis", ico:"💶", titre:"État et redistribution", steps:[
+{e:"<b>💶 Leçon : la redistribution</b>\nLes revenus <b>primaires</b> (salaires, profits, loyers) rémunèrent la participation à la production. Les APU les corrigent :\n<b>Revenu disponible = Revenus primaires − Prélèvements + Prestations</b>"},
+{e:"Objectif : réduire les inégalités et couvrir les risques sociaux (maladie, vieillesse, chômage, famille). Les prestations sont des <b>transferts</b> : versées sans contrepartie directe."},
+{q:"Revenu disponible = ", o:["Primaires + prélèvements − prestations","Primaires − prélèvements + prestations"], a:1, ko:"On RETIRE ce que l'État prélève et on AJOUTE ce qu'il verse : R disponible = primaires − prélèvements + prestations."},
+{q:"Une allocation familiale est :", o:["Un transfert sans contrepartie directe","La contrepartie d'un travail"], a:0, ko:"Le ménage ne fournit rien en échange direct : c'est un revenu de transfert, cœur de la redistribution."},
+{open:"Calcule : revenus primaires 2 500 €, prélèvements 500 €, prestations 200 €. Revenu disponible ? (tape le nombre)", keys:[["2200","2 200"]], model:"2 500 − 500 + 200 = 2 200 €."}
+]},
+{id:"finance", comp:"finance", ico:"🏦", titre:"Banques et financement", steps:[
+{e:"<b>🏦 Leçon : le financement</b>\nCertains agents épargnent plus qu'ils n'investissent : <b>capacité de financement</b> (les ménages, globalement). D'autres investissent plus qu'ils n'épargnent : <b>besoin de financement</b> (entreprises, État)."},
+{e:"Le système financier fait le pont :\n• financement <b>indirect</b> (intermédié) : le crédit bancaire\n• financement <b>direct</b> : les marchés (actions, obligations)\nPoint clé : en accordant un crédit, une banque <b>crée de la monnaie</b> (« les crédits font les dépôts »)."},
+{q:"Un agent dont l'épargne dépasse ses investissements est en :", o:["Capacité de financement","Besoin de financement"], a:0, ko:"Il a un excédent à prêter : capacité de financement. C'est le cas des ménages pris dans leur ensemble."},
+{q:"Quand une banque accorde un crédit, elle :", o:["Prête uniquement l'épargne collectée","Crée de la monnaie"], a:1, ko:"L'octroi de crédit inscrit un dépôt nouveau : création de monnaie scripturale. « Les crédits font les dépôts »."},
+{open:"Comment appelle-t-on le financement qui passe par le crédit bancaire ?", keys:[["indirect","intermedie"]], model:"Le financement externe indirect (ou intermédié)."}
+]},
+{id:"ext", comp:"ext", ico:"🌍", titre:"Échanges extérieurs", steps:[
+{e:"<b>🌍 Leçon : le reste du monde</b>\n• <b>Exportations X</b> : ventes aux non-résidents → INJECTION (des revenus entrent)\n• <b>Importations M</b> : achats aux non-résidents → FUITE (de la dépense sort)\n• <b>Solde extérieur = X − M</b> : excédent si positif, déficit si négatif."},
+{q:"Pour l'économie nationale, les importations sont :", o:["Une injection","Une fuite"], a:1, ko:"La dépense nationale part rémunérer des producteurs étrangers : elle fuit du circuit national."},
+{q:"Le solde extérieur se calcule par :", o:["X − M","M − X"], a:0, ko:"Exportations moins importations. La France est en déficit extérieur depuis les années 2000 (X < M)."},
+{open:"Explique en une phrase pourquoi une relance échoue souvent dans une économie très ouverte :", keys:[["import","etranger","fuit","fuite"]], model:"La demande supplémentaire fuit en importations : elle profite aux producteurs étrangers (échec de la relance française de 1981)."}
+]},
+{id:"multi", comp:"multi", ico:"🚀", titre:"Le multiplicateur", steps:[
+{e:"<b>🚀 Leçon : le multiplicateur keynésien</b>\nQuand l'État dépense 100, ces 100 deviennent des revenus, dont une partie est reconsommée (disons 80), qui deviennent des revenus, dont 64 sont reconsommés... <b>La dépense des uns fait le revenu des autres</b>, en vagues successives."},
+{e:"Formules :\n<b>ΔY = k × ΔDépense</b>\nk = 1/(1 − c) en économie fermée sans État\nk = 1/(1 − c(1 − t) + m) avec État et extérieur\nPlus les fuites (épargne, impôts, importations) sont FAIBLES, plus k est FORT."},
+{q:"Avec c = 0,8 (économie fermée sans État), k vaut :", o:["1,25","5","8"], a:1, ko:"k = 1/(1 − 0,8) = 1/0,2 = 5. Chaque euro injecté crée 5 € de revenu au total."},
+{q:"Le multiplicateur est d'autant plus fort que les fuites sont :", o:["Faibles","Fortes"], a:0, ko:"Chaque fuite (S, T, M) assèche les vagues de redépense : moins de fuites = effet plus puissant."},
+{open:"Calcule : k = 3 et l'État injecte 40 Md€. ΔY = ? (tape le nombre)", keys:[["120"]], model:"ΔY = k × ΔG = 3 × 40 = 120 Md€."}
+]},
+{id:"pol", comp:"pol", ico:"🎯", titre:"Politiques économiques", steps:[
+{e:"<b>🎯 Leçon : les politiques conjoncturelles</b>\n• <b>Relance</b> (expansionniste) : ↑ G, ↓ impôts, ↑ prestations, taux d'intérêt bas → stimuler la demande via le multiplicateur\n• <b>Rigueur</b> (austérité) : ↓ G, ↑ impôts, taux hauts → réduire inflation et déficits"},
+{e:"Deux leviers : la politique <b>budgétaire</b> (État : G et T) et la politique <b>monétaire</b> (banque centrale : taux directeurs).\nLimites de la relance : fuite en importations, déficit et dette, inflation si l'offre est saturée."},
+{q:"Une politique de relance consiste à :", o:["Augmenter G ou baisser les impôts","Baisser G et augmenter les impôts"], a:0, ko:"La relance injecte de la demande dans le circuit : hausse des dépenses publiques, baisse des prélèvements."},
+{q:"La politique monétaire est menée par :", o:["La banque centrale","Le Parlement"], a:0, ko:"La banque centrale (BCE en zone euro) fixe les taux directeurs qui renchérissent ou facilitent le crédit."},
+{open:"Cite UNE limite de la politique de relance :", keys:[["import","deficit","dette","inflation","fuite","epargne"]], model:"Fuite par les importations, creusement du déficit et de la dette, inflation si l'offre est saturée, ou épargne de précaution qui casse le multiplicateur."}
+]}
+];
+
+S.lessons = S.lessons || {};
+let LG = null;
+
+function renderTutorMenu(){
+  const el = document.getElementById("tutor-menu");
+  if(!el) return;
+  el.innerHTML = LESSONS.map(function(L,i){
+    const sc = (S.lessons||{})[L.id];
+    const badge = (sc>=80) ? " ✅" : (sc!=null ? " ("+sc+" %)" : "");
+    return "<button class='chip' onclick='startLesson("+i+")'>"+L.ico+" "+esc(L.titre)+badge+"</button>";
+  }).join("");
+}
+function startLesson(i){
+  const L = LESSONS[i];
+  LG = {L:L, i:0, ok:0, total:0, cur:null, open:null};
+  L.steps.forEach(function(s){ if(s.q||s.open) LG.total++; });
+  pushMsg("Je veux travailler : "+L.titre, "user");
+  setTimeout(lessonNext, 400);
+}
+function lessonNext(){
+  if(!LG) return;
+  const s = LG.L.steps[LG.i];
+  LG.i++;
+  if(!s){ lessonFinish(); return; }
+  if(s.e){ pushMsg(s.e.replace(/\n/g,"\n"), "bot"); setTimeout(lessonNext, 900); return; }
+  if(s.q){
+    LG.cur = s; LG.open = null;
+    pushMsg("<b>❓ "+esc(s.q)+"</b>\n"+s.o.map(function(o,idx){
+      return "<button class='chip' style='margin:4px 4px 0 0' onclick='lessonPick(this,"+idx+")'>"+String.fromCharCode(65+idx)+". "+esc(o)+"</button>";
+    }).join(""), "bot");
+    return;
+  }
+  if(s.open){
+    LG.cur = null; LG.open = s;
+    pushMsg("<b>✍️ "+esc(s.open)+"</b>\n<i style='color:var(--muted);font-size:.82rem'>Tape ta réponse dans le champ en bas puis Envoyer.</i>", "bot");
+  }
+}
+function lessonPick(btn, idx){
+  if(!LG || !LG.cur) return;
+  const s = LG.cur; LG.cur = null;
+  const box = btn.parentElement;
+  box.querySelectorAll("button").forEach(function(b){ b.disabled = true; b.style.opacity = .55; });
+  btn.style.opacity = 1;
+  if(idx === s.a){
+    LG.ok++; addComp(LG.L.comp, 3); addXP(3);
+    pushMsg("✅ <b>Exact !</b> On continue.", "bot");
+  } else {
+    addComp(LG.L.comp, -1);
+    pushMsg("❌ <b>Pas tout à fait.</b> La bonne réponse était : <b>"+esc(s.o[s.a])+"</b>\n💡 "+esc(s.ko), "bot");
+  }
+  setTimeout(lessonNext, 1100);
+}
+function lessonOpenCheck(txt){
+  const s = LG.open; LG.open = null;
+  const n = " "+norm(txt)+" ";
+  let hit = 0;
+  s.keys.forEach(function(group){ if(group.some(function(k){ return n.includes(k); })) hit++; });
+  const full = hit === s.keys.length;
+  if(full){
+    LG.ok++; addComp(LG.L.comp, 4); addXP(4);
+    pushMsg("✅ <b>Très bien !</b> Réponse attendue : "+esc(s.model), "bot");
+  } else if(hit > 0){
+    LG.ok += 0.5; addComp(LG.L.comp, 2);
+    pushMsg("🟡 <b>Tu y es presque.</b> Réponse complète : "+esc(s.model), "bot");
+  } else {
+    pushMsg("❌ <b>Ce n'est pas ça.</b> Il fallait répondre : "+esc(s.model)+"\nPas grave, c'est comme ça qu'on apprend !", "bot");
+  }
+  setTimeout(lessonNext, 1100);
+}
+function lessonFinish(){
+  const L = LG.L;
+  const pct = Math.round(LG.ok/LG.total*100);
+  S.lessons = S.lessons || {};
+  const prev = S.lessons[L.id];
+  if(prev == null || pct > prev) S.lessons[L.id] = pct;
+  let msg;
+  if(pct >= 80){ addComp(L.comp, 15); addXP(20); msg = "🏆 <b>Leçon validée à "+pct+" % !</b> Compétence « "+esc(COMPETENCES.find(function(c){return c.id===L.comp;}).nom)+" » en forte hausse (+20 XP).\nConsolide maintenant avec le quiz du chapitre correspondant."; }
+  else if(pct >= 50){ addComp(L.comp, 6); addXP(10); msg = "👍 <b>"+pct+" % — les bases sont là.</b> Relis le chapitre dans l'onglet Cours puis refais cette leçon pour la valider (objectif : 80 %)."; }
+  else { addXP(5); msg = "💪 <b>"+pct+" % — on ne lâche rien.</b> Va lire le chapitre correspondant dans l'onglet Cours, puis reviens refaire cette leçon avec moi."; }
+  save(); renderTutorMenu();
+  pushMsg(msg+"\n\n📘 Choisis une autre leçon dans le menu du haut, ou pose-moi une question libre.", "bot");
+  LG = null;
+}
+/* Router : pendant une question ouverte, la saisie va à la leçon */
+const _askBotFree = askBot;
+askBot = function(txt){
+  const el = document.createElement("textarea"); el.innerHTML = txt; const t = el.value;
+  if(LG && LG.open && t.trim()){
+    pushMsg(t, "user");
+    S.tutorQ++; save();
+    setTimeout(function(){ lessonOpenCheck(t); }, 350);
+    return;
+  }
+  _askBotFree(txt);
+};
+renderTutorMenu();
+</script>
+</body>
+</html>
